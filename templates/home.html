@@ -1,0 +1,183 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>VetClinic - Phòng khám thú y</title>
+
+    <link rel="stylesheet"
+          href="{% static 'css/home.css' %}">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <a href="{% url 'home' %}" class="logo">
+            🐾 Vet<span>Clinic</span>
+        </a>
+
+        <nav class="nav">
+
+            <a href="{% url 'home' %}">Trang chủ</a>
+
+            <a href="#services">Dịch vụ</a>
+
+            {% if user.is_authenticated %}
+
+                <span>
+                    Xin chào, {{ user.first_name|default:user.username }}
+                </span>
+
+                <form method="POST"
+                      action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+
+                    <button type="submit" class="nav-button">
+                        Đăng xuất
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'accounts:login' %}">
+                    Đăng nhập
+                </a>
+
+                <a href="{% url 'accounts:register' %}"
+                   class="nav-button">
+                    Đăng ký
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <!-- HERO -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h1>
+                Chăm sóc thú cưng
+                <span>tận tâm</span>
+            </h1>
+
+            <p>
+                VetClinic đồng hành cùng bạn trong hành trình
+                chăm sóc sức khỏe và bảo vệ những người bạn
+                bốn chân thân yêu.
+            </p>
+
+            {% if user.is_authenticated %}
+
+                <a href="#services" class="hero-button">
+                    Khám phá dịch vụ
+                </a>
+
+            {% else %}
+
+                <a href="{% url 'accounts:register' %}"
+                   class="hero-button">
+                    Tham gia VetClinic
+                </a>
+
+            {% endif %}
+
+        </div>
+
+        <div>
+            <img src="{% static 'images/pets-hero.jpg' %}"
+                 alt="Chó và mèo"
+                 class="hero-image">
+        </div>
+
+    </section>
+
+
+    <!-- SERVICES -->
+
+    <section class="services" id="services">
+
+        <h2 class="section-title">
+            Dịch vụ của chúng tôi
+        </h2>
+
+        <p class="section-description">
+            Những dịch vụ chăm sóc sức khỏe thú cưng tại VetClinic
+        </p>
+
+        <div class="service-list">
+
+            <div class="service-card">
+
+                <div class="service-icon">🩺</div>
+
+                <h3>Khám sức khỏe</h3>
+
+                <p>
+                    Theo dõi và kiểm tra sức khỏe định kỳ
+                    cho thú cưng.
+                </p>
+
+            </div>
+
+
+            <div class="service-card">
+
+                <div class="service-icon">💊</div>
+
+                <h3>Điều trị và thuốc</h3>
+
+                <p>
+                    Hỗ trợ điều trị và quản lý thuốc
+                    theo chỉ định của bác sĩ.
+                </p>
+
+            </div>
+
+
+            <div class="service-card">
+
+                <div class="service-icon">🐾</div>
+
+                <h3>Chăm sóc thú cưng</h3>
+
+                <p>
+                    Đồng hành cùng chủ nuôi trong quá trình
+                    chăm sóc thú cưng.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <p>
+            © 2026 <span>VetClinic</span> -
+            Hệ thống quản lý phòng khám thú y
+        </p>
+
+    </footer>
+
+</body>
+
+</html>

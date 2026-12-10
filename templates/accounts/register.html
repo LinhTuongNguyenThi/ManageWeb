@@ -1,0 +1,104 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Đăng ký - VetClinic</title>
+
+    <link rel="stylesheet"
+          href="{% static 'css/auth.css' %}">
+</head>
+
+<body>
+
+<div class="register-container">
+
+    <!-- Ảnh thú cưng -->
+    <div class="register-image">
+        <img src="{% static 'images/pets-hero.jpg' %}"
+             alt="Thú cưng tại VetClinic">
+    </div>
+
+    <!-- Nội dung đăng ký -->
+    <div class="register-content">
+
+        <div class="brand">
+            <span class="paw">🐾</span>
+            Vet<span>Clinic</span>
+        </div>
+
+        <h1 class="register-title">
+            Đăng <span>ký</span>
+        </h1>
+
+        <form method="POST" class="register-form">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                {% if field.name != 'accept_terms' %}
+
+                    <p>
+                        {{ field }}
+
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </p>
+
+                {% endif %}
+            {% endfor %}
+
+            <div class="terms">
+
+                {{ form.accept_terms }}
+
+                <label for="{{ form.accept_terms.id_for_label }}">
+                    Tôi đồng ý với điều khoản và chính sách
+                </label>
+
+            </div>
+
+            {% if form.accept_terms.errors %}
+                <ul class="error-list">
+                    {% for error in form.accept_terms.errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <button type="submit" class="register-button">
+                Đăng ký
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Đã có tài khoản?
+
+            <a href="{% url 'accounts:login' %}">
+                Đăng nhập
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

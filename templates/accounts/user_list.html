@@ -1,0 +1,108 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý người dùng | VetClinic</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff8f2;
+            margin: 0;
+            padding: 30px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #e87932;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #fff0e4;
+            color: #b85b20;
+        }
+
+        tr:hover {
+            background: #fffaf6;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #e87932;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Quản lý người dùng</h1>
+        <p>Danh sách tài khoản trong hệ thống VetClinic.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ và tên</th>
+                    <th>Email</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in users %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.username }}</td>
+                    <td>{{ item.first_name }}</td>
+                    <td>{{ item.email }}</td>
+                    <td>{{ item.profile.get_role_display|default:"Chưa phân quyền" }}</td>
+                    <td>
+                        {% if item.is_active %}
+                            Đang hoạt động
+                        {% else %}
+                            Đã khóa
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">Chưa có tài khoản nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <a class="back-link" href="{% url 'dashboard' %}">
+            ← Quay lại Dashboard
+        </a>
+    </div>
+</body>
+</html>

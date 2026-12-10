@@ -1,0 +1,290 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý lịch hẹn - VetClinic{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .page-heading h1 {
+        font-size: 30px;
+        margin-bottom: 8px;
+    }
+
+    .page-heading p {
+        color: #777;
+    }
+
+    .primary-button {
+        display: inline-block;
+        background: #ff6900;
+        color: white;
+        padding: 13px 22px;
+        border-radius: 10px;
+        font-weight: bold;
+    }
+
+    .primary-button:hover {
+        background: #e85d00;
+    }
+
+    .filter-panel {
+        background: #fff7f1;
+        padding: 20px;
+        border-radius: 14px;
+        margin-bottom: 25px;
+    }
+
+    .filter-form {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .filter-form input,
+    .filter-form select {
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: white;
+        min-width: 180px;
+    }
+
+    .filter-form button {
+        border: none;
+        background: #ff6900;
+        color: white;
+        padding: 12px 22px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .table-panel {
+        background: white;
+        border: 1px solid #eee;
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 5px 18px rgba(0,0,0,.04);
+    }
+
+    .table-panel h2 {
+        font-size: 20px;
+        margin-bottom: 20px;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        min-width: 850px;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 15px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+
+    th {
+        background: #fff7f1;
+        color: #a84a0b;
+        font-size: 14px;
+    }
+
+    td {
+        font-size: 14px;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 7px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
+    .status-pending {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-confirmed {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-cancelled {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .status-completed {
+        background: #dce8f8;
+        color: #24558a;
+    }
+
+    .detail-link {
+        color: #ff6900;
+        font-weight: bold;
+    }
+
+    .empty {
+        text-align: center;
+        padding: 40px 15px;
+        color: #777;
+    }
+
+    @media(max-width: 600px) {
+        .page-heading h1 {
+            font-size: 24px;
+        }
+
+        .filter-form {
+            flex-direction: column;
+        }
+
+        .filter-form input,
+        .filter-form select {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h1>Quản lý lịch hẹn</h1>
+        <p>Theo dõi và quản lý lịch khám tại VetClinic</p>
+    </div>
+
+    {% if role != 'DOCTOR' %}
+        <a href="{% url 'appointments:create' %}" class="primary-button">
+            + Tạo lịch hẹn
+        </a>
+    {% endif %}
+</div>
+
+<div class="filter-panel">
+    <form method="GET" class="filter-form">
+
+        <input
+            type="text"
+            name="q"
+            value="{{ keyword }}"
+            placeholder="Tìm thú cưng, chủ nuôi..."
+        >
+
+        <select name="status">
+            <option value="">Tất cả trạng thái</option>
+
+            {% for value, label in status_choices %}
+                <option
+                    value="{{ value }}"
+                    {% if selected_status == value %}selected{% endif %}
+                >
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Tìm kiếm</button>
+    </form>
+</div>
+
+<div class="table-panel">
+
+    <h2>Danh sách lịch hẹn ({{ appointments|length }})</h2>
+
+    {% if appointments %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã lịch</th>
+                        <th>Thú cưng</th>
+                        <th>Chủ nuôi</th>
+                        <th>Ngày giờ hẹn</th>
+                        <th>Bác sĩ</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for appointment in appointments %}
+                        <tr>
+                            <td>#{{ appointment.ma_lich_hen }}</td>
+
+                            <td>
+                                {{ appointment.thu_cung.ten_thu_cung }}
+                            </td>
+
+                            <td>
+                                {{ appointment.thu_cung.chu_nuoi.ho_ten }}
+                            </td>
+
+                            <td>
+                                {{ appointment.ngay_gio_hen|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td>
+                                {% if appointment.bac_si %}
+                                    {{ appointment.bac_si.ho_ten }}
+                                {% else %}
+                                    Chưa phân công
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <span class="status
+                                    {% if appointment.trang_thai == 'CHO_XAC_NHAN' %}
+                                        status-pending
+                                    {% elif appointment.trang_thai == 'DA_XAC_NHAN' %}
+                                        status-confirmed
+                                    {% elif appointment.trang_thai == 'DA_HUY' %}
+                                        status-cancelled
+                                    {% else %}
+                                        status-completed
+                                    {% endif %}
+                                ">
+                                    {{ appointment.get_trang_thai_display }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <a
+                                    href="{% url 'appointments:detail' appointment.pk %}"
+                                    class="detail-link"
+                                >
+                                    Xem
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty">
+            <h3>Chưa có lịch hẹn nào</h3>
+            <p>Các lịch hẹn sẽ xuất hiện tại đây.</p>
+        </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

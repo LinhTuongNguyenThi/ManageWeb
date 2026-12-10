@@ -1,0 +1,406 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Chi tiết bệnh án - VetClinic{% endblock %}
+
+{% block content %}
+<style>
+    .medical-detail-page {
+        max-width: 1150px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .page-header h1 {
+        font-size: 27px;
+        color: #292929;
+        margin-bottom: 7px;
+    }
+
+    .page-header p {
+        color: #777;
+        font-size: 14px;
+    }
+
+    .btn-back {
+        text-decoration: none;
+        color: #ed6500;
+        background: #fff0e5;
+        padding: 11px 17px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .btn-back:hover {
+        background: #ff6900;
+        color: white;
+    }
+
+    .detail-card {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 22px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+    }
+
+    .card-title {
+        font-size: 18px;
+        color: #292929;
+        font-weight: 700;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 35px;
+    }
+
+    .info-item label {
+        display: block;
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .info-item p {
+        color: #333;
+        font-size: 15px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .medical-text {
+        color: #444;
+        font-size: 14px;
+        line-height: 1.8;
+        white-space: pre-line;
+    }
+
+    .medical-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .medical-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 550px;
+    }
+
+    .medical-table th {
+        background: #fff7f1;
+        color: #555;
+        padding: 13px;
+        text-align: left;
+        font-size: 13px;
+    }
+
+    .medical-table td {
+        padding: 14px 13px;
+        border-bottom: 1px solid #f0f0f0;
+        color: #444;
+        font-size: 14px;
+    }
+
+    .medical-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .empty-message {
+        color: #888;
+        text-align: center;
+        padding: 22px 10px;
+        font-size: 14px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 17px;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: Arial, sans-serif;
+        box-sizing: border-box;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #ff6900;
+    }
+
+    .btn-submit {
+        border: none;
+        background: #ff6900;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-submit:hover {
+        background: #e85e00;
+    }
+
+    .section-note {
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 18px;
+    }
+
+    @media (max-width: 650px) {
+        .info-grid,
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group.full-width {
+            grid-column: auto;
+        }
+
+        .detail-card {
+            padding: 18px;
+        }
+
+        .page-header h1 {
+            font-size: 23px;
+        }
+    }
+</style>
+
+<div class="medical-detail-page">
+
+    <!-- Tiêu đề -->
+    <div class="page-header">
+        <div>
+            <h1>Chi tiết bệnh án</h1>
+            <p>
+                Mã bệnh án:
+                <strong>BA-{{ medical_record.ma_benh_an }}</strong>
+            </p>
+        </div>
+
+        <a href="{% url 'medical:list' %}" class="btn-back">
+            ← Danh sách bệnh án
+        </a>
+    </div>
+
+    <!-- Thông tin lịch hẹn và thú cưng -->
+    <div class="detail-card">
+        <div class="card-title">Thông tin khám bệnh</div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <label>Tên thú cưng</label>
+                <p>{{ medical_record.lich_hen.thu_cung.ten_thu_cung }}</p>
+            </div>
+
+            <div class="info-item">
+                <label>Chủ nuôi</label>
+                <p>{{ medical_record.lich_hen.thu_cung.chu_nuoi.ho_ten }}</p>
+            </div>
+
+            <div class="info-item">
+                <label>Số điện thoại chủ nuôi</label>
+                <p>{{ medical_record.lich_hen.thu_cung.chu_nuoi.so_dien_thoai }}</p>
+            </div>
+
+            <div class="info-item">
+                <label>Ngày khám</label>
+                <p>{{ medical_record.ngay_kham|date:"d/m/Y" }}</p>
+            </div>
+
+            <div class="info-item">
+                <label>Bác sĩ phụ trách</label>
+                <p>
+                    {% if medical_record.lich_hen.bac_si %}
+                        {{ medical_record.lich_hen.bac_si }}
+                    {% else %}
+                        Chưa phân công
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="info-item">
+                <label>Mã lịch hẹn</label>
+                <p>{{ medical_record.lich_hen.pk }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Triệu chứng -->
+    <div class="detail-card">
+        <div class="card-title">Triệu chứng</div>
+        <div class="medical-text">
+            {{ medical_record.trieu_chung }}
+        </div>
+    </div>
+
+    <!-- Chẩn đoán -->
+    <div class="detail-card">
+        <div class="card-title">Kết quả chẩn đoán</div>
+        <div class="medical-text">
+            {{ medical_record.chan_doan }}
+        </div>
+    </div>
+
+    <!-- Danh sách thuốc -->
+    <div class="detail-card">
+        <div class="card-title">Đơn thuốc</div>
+
+        {% if medical_record.don_thuocs.all %}
+        <div class="medical-table-wrapper">
+            <table class="medical-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên thuốc</th>
+                        <th>Số lượng</th>
+                        <th>Đơn vị</th>
+                        <th>Hướng dẫn sử dụng</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in medical_record.don_thuocs.all %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.thuoc.ten_thuoc }}</strong></td>
+                        <td>{{ item.so_luong }}</td>
+                        <td>{{ item.thuoc.don_vi_tinh }}</td>
+                        <td>{{ item.huong_dan_su_dung }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="empty-message">Chưa có thuốc được kê trong bệnh án này.</div>
+        {% endif %}
+    </div>
+
+    <!-- Thêm thuốc -->
+    {% if can_edit %}
+    <div class="detail-card">
+        <div class="card-title">Kê thêm thuốc</div>
+        <p class="section-note">
+            Số lượng thuốc sẽ được tự động trừ khỏi kho sau khi lưu thành công.
+        </p>
+
+        <form method="POST" action="{% url 'medical:medicine_add' medical_record.pk %}">
+            {% csrf_token %}
+
+            {% for field in medicine_form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <p style="color:#d93025;font-size:13px;">{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-submit">
+                + Thêm thuốc
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Danh sách dịch vụ -->
+    <div class="detail-card">
+        <div class="card-title">Dịch vụ đã sử dụng</div>
+
+        {% if medical_record.chi_tiet_dich_vus.all %}
+        <div class="medical-table-wrapper">
+            <table class="medical-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên dịch vụ</th>
+                        <th>Số lượng</th>
+                        <th>Đơn giá áp dụng</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in medical_record.chi_tiet_dich_vus.all %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ item.dich_vu.ten_dich_vu }}</strong></td>
+                        <td>{{ item.so_luong }}</td>
+                        <td>{{ item.don_gia_ap_dung|floatformat:0 }} VNĐ</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="empty-message">Chưa có dịch vụ nào được ghi nhận.</div>
+        {% endif %}
+    </div>
+
+    <!-- Thêm dịch vụ -->
+    {% if can_edit %}
+    <div class="detail-card">
+        <div class="card-title">Thêm dịch vụ</div>
+
+        <form method="POST" action="{% url 'medical:service_add' medical_record.pk %}">
+            {% csrf_token %}
+
+            {% for field in service_form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <p style="color:#d93025;font-size:13px;">{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-submit">
+                + Thêm dịch vụ
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

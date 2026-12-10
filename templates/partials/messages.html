@@ -1,0 +1,99 @@
+
+{% if messages %}
+    <style>
+        .site-message {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 13px 16px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            opacity: 1;
+            transition: opacity 0.4s ease;
+        }
+
+        .site-message--success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .site-message--error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .site-message--warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .site-message--info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .site-message.is-hiding {
+            opacity: 0;
+        }
+
+        .site-message__close {
+            border: none;
+            background: transparent;
+            color: inherit;
+            font-size: 22px;
+            cursor: pointer;
+        }
+    </style>
+
+    <div class="site-messages">
+        {% for message in messages %}
+            <div class="site-message
+                {% if 'success' in message.tags %}
+                    site-message--success
+                {% elif 'error' in message.tags %}
+                    site-message--error
+                {% elif 'warning' in message.tags %}
+                    site-message--warning
+                {% else %}
+                    site-message--info
+                {% endif %}
+            ">
+                <span>{{ message }}</span>
+
+                <button
+                    type="button"
+                    class="site-message__close"
+                    aria-label="Đóng thông báo"
+                    onclick="this.parentElement.remove()"
+                >
+                    &times;
+                </button>
+            </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        document.querySelectorAll('.site-message').forEach(function(message) {
+            let delay = 5000;
+
+            if (
+                message.classList.contains('site-message--error') ||
+                message.classList.contains('site-message--warning')
+            ) {
+                delay = 10000;
+            }
+
+            setTimeout(function() {
+                if (message.isConnected) {
+                    message.classList.add('is-hiding');
+
+                    setTimeout(function() {
+                        message.remove();
+                    }, 400);
+                }
+            }, delay);
+        });
+    </script>
+{% endif %}

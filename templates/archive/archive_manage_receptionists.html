@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý lễ tân - VetClinic</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            color: #333;
+        }
+
+        .header {
+            background: #f28c28;
+            color: white;
+            padding: 22px 40px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .back-button {
+            text-decoration: none;
+            background: #666;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #fff3e6;
+            color: #a9570b;
+        }
+
+        .archive-button {
+            border: none;
+            background: #dc3545;
+            color: white;
+            padding: 9px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .archive-button:hover {
+            background: #bd2130;
+        }
+
+        .reason-input {
+            width: 150px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 5px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #777;
+        }
+
+        .count {
+            color: #777;
+            margin-bottom: 18px;
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                padding: 20px;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>VetClinic - Quản lý lưu trữ</h1>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+
+            {% include 'partials/messages.html' %}
+
+            <div class="top-bar">
+                <h2>Danh sách lễ tân đang hoạt động</h2>
+
+                <a href="{% url 'archive:list' %}" class="back-button">
+                    Quay lại kho lưu trữ
+                </a>
+            </div>
+
+            <p class="count">
+                Tổng số lễ tân: {{ receptionists|length }}
+            </p>
+
+            {% if receptionists %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã lễ tân</th>
+                                <th>Họ tên</th>
+                                <th>Số điện thoại</th>
+                                <th>Email</th>
+                                <th>Ca trực</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for receptionist in receptionists %}
+                                <tr>
+                                    <td>{{ receptionist.ma_le_tan }}</td>
+                                    <td>{{ receptionist.ho_ten }}</td>
+                                    <td>{{ receptionist.so_dien_thoai }}</td>
+                                    <td>{{ receptionist.email }}</td>
+                                    <td>{{ receptionist.ca_truc }}</td>
+
+                                    <td>
+                                        <form
+                                            method="POST"
+                                            action="{% url 'archive:archive_receptionist' receptionist.pk %}"
+                                            onsubmit="return confirm('Bạn có chắc chắn muốn lưu trữ hồ sơ lễ tân này?');"
+                                        >
+                                            {% csrf_token %}
+
+                                            <input
+                                                type="text"
+                                                name="reason"
+                                                class="reason-input"
+                                                placeholder="Lý do (nếu có)"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="archive-button"
+                                            >
+                                                Lưu trữ
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty">
+                    <h3>Không có hồ sơ lễ tân đang hoạt động</h3>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</body>
+</html>

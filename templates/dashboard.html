@@ -1,0 +1,92 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - VetClinic</title>
+
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+</head>
+
+<body>
+
+    <header class="header">
+        <a href="{% url 'home' %}" class="logo">
+            🐾 Vet<span>Clinic</span>
+        </a>
+
+        <nav class="nav">
+            <a href="{% url 'home' %}">Trang chủ</a>
+
+            <form method="POST" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="nav-button">
+                    Đăng xuất
+                </button>
+            </form>
+        </nav>
+    </header>
+
+    <section class="services">
+
+        <h1 class="section-title">
+            Xin chào, {{ user.first_name|default:user.username }}!
+        </h1>
+
+        <p class="section-description">
+            Chào mừng bạn đến với hệ thống quản lý VetClinic.
+        </p>
+
+        {% if profile.role == 'ADMIN' %}
+
+            <div class="service-card">
+                <div class="service-icon">⚙️</div>
+                <h3>Quản trị hệ thống</h3>
+                <p>Quản lý tài khoản, nhân viên và toàn bộ hoạt động phòng khám.</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Quản lý người dùng</h3>
+                <p>Xem danh sách tài khoản và thông tin phân quyền.</p>
+                <a href="{% url 'accounts:user_list' %}">
+                    Quản lý tài khoản
+                </a>
+            </div>
+
+        {% elif profile.role == 'RECEPTIONIST' %}
+
+            <div class="service-card">
+                <div class="service-icon">📋</div>
+                <h3>Khu vực lễ tân</h3>
+                <p>Quản lý thông tin khách hàng, lịch hẹn và hóa đơn.</p>
+            </div>
+
+        {% elif profile.role == 'DOCTOR' %}
+
+            <div class="service-card">
+                <div class="service-icon">🩺</div>
+                <h3>Khu vực bác sĩ</h3>
+                <p>Quản lý lịch khám, bệnh án, thuốc và dịch vụ điều trị.</p>
+            </div>
+
+        {% elif profile.role == 'CUSTOMER' %}
+
+            <div class="service-card">
+                <div class="service-icon">🐾</div>
+                <h3>Khu vực khách hàng</h3>
+                <p>Quản lý thú cưng và theo dõi lịch hẹn khám bệnh.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <footer class="footer">
+        <p>© 2026 <span>VetClinic</span> - Hệ thống quản lý phòng khám thú y</p>
+    </footer>
+
+</body>
+</html>

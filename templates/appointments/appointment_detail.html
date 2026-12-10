@@ -1,0 +1,306 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Chi tiết lịch hẹn - VetClinic{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-container {
+    max-width: 900px;
+    margin: 20px auto;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.page-heading h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.page-heading p {
+    color: #777;
+}
+
+.detail-card,
+.manage-card {
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.04);
+}
+
+.detail-card h2,
+.manage-card h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+.detail-item {
+    padding-bottom: 15px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.detail-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.detail-label {
+    display: block;
+    color: #888;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+.detail-value {
+    font-weight: bold;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.status-pending {
+    background: #fff4d6;
+    color: #946200;
+}
+
+.status-confirmed {
+    background: #e5f4ff;
+    color: #1264a3;
+}
+
+.status-cancelled {
+    background: #ffe8e8;
+    color: #c62828;
+}
+
+.status-completed {
+    background: #e5f7eb;
+    color: #218344;
+}
+
+.manage-card .form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+    margin-top: 8px;
+}
+
+.manage-card p {
+    margin-bottom: 18px;
+}
+
+.manage-button,
+.cancel-button,
+.back-button {
+    display: inline-block;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.manage-button {
+    background: #ff6900;
+    color: white;
+}
+
+.cancel-button {
+    background: #fff0ed;
+    color: #d94332;
+}
+
+.back-button {
+    background: #eee;
+    color: #333;
+}
+
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+@media(max-width: 600px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .detail-item.full-width {
+        grid-column: auto;
+    }
+
+    .detail-card,
+    .manage-card {
+        padding: 20px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-container">
+
+    <div class="page-heading">
+        <h1>Chi tiết lịch hẹn</h1>
+        <p>Thông tin chi tiết về lịch khám của thú cưng.</p>
+    </div>
+
+    <div class="detail-card">
+        <h2>Thông tin lịch hẹn #{{ appointment.pk }}</h2>
+
+        <div class="detail-grid">
+
+            <div class="detail-item">
+                <span class="detail-label">Thú cưng</span>
+                <div class="detail-value">
+                    {{ appointment.thu_cung.ten_thu_cung }}
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Chủ nuôi</span>
+                <div class="detail-value">
+                    {{ appointment.thu_cung.chu_nuoi.ho_ten }}
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Ngày giờ hẹn</span>
+                <div class="detail-value">
+                    {{ appointment.ngay_gio_hen|localtime|date:"H:i - d/m/Y" }}
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Trạng thái</span>
+                <div class="detail-value">
+                    {% if appointment.trang_thai == 'CHO_XAC_NHAN' %}
+                        <span class="status status-pending">
+                            {{ appointment.get_trang_thai_display }}
+                        </span>
+                    {% elif appointment.trang_thai == 'DA_XAC_NHAN' %}
+                        <span class="status status-confirmed">
+                            {{ appointment.get_trang_thai_display }}
+                        </span>
+                    {% elif appointment.trang_thai == 'DA_HUY' %}
+                        <span class="status status-cancelled">
+                            {{ appointment.get_trang_thai_display }}
+                        </span>
+                    {% else %}
+                        <span class="status status-completed">
+                            {{ appointment.get_trang_thai_display }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Bác sĩ phụ trách</span>
+                <div class="detail-value">
+                    {% if appointment.bac_si %}
+                        {{ appointment.bac_si.profile.user.get_full_name|default:appointment.bac_si.profile.user.username }}
+                    {% else %}
+                        Chưa phân công
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Lễ tân xác nhận</span>
+                <div class="detail-value">
+                    {% if appointment.le_tan %}
+                        {{ appointment.le_tan.profile.user.get_full_name|default:appointment.le_tan.profile.user.username }}
+                    {% else %}
+                        Chưa có thông tin
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="detail-item full-width">
+                <span class="detail-label">Lý do khám</span>
+                <div class="detail-value">
+                    {{ appointment.ly_do_kham|linebreaksbr }}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="action-row">
+
+            <a href="{% url 'appointments:list' %}" class="back-button">
+                Quay lại danh sách
+            </a>
+
+            {% if appointment.trang_thai == 'CHO_XAC_NHAN' and role in 'ADMIN,RECEPTIONIST,CUSTOMER' %}
+                <form method="POST"
+                    action="{% url 'appointments:cancel' appointment.pk %}"
+                    onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">
+                    {% csrf_token %}
+                    <button type="submit" class="cancel-button">
+                        Hủy lịch hẹn
+                    </button>
+                </form>
+            {% endif %}
+
+            {% if role == 'ADMIN' or role == 'DOCTOR' %}
+
+                {% if medical_record %}
+                    <a href="{% url 'medical:detail' medical_record.pk %}"
+                    class="manage-button">
+                        Xem bệnh án
+                    </a>
+
+                {% elif appointment.trang_thai == 'DA_XAC_NHAN' or appointment.trang_thai == 'HOAN_THANH' %}
+                    <a href="{% url 'medical:create' appointment.pk %}"
+                    class="manage-button">
+                        Lập bệnh án
+                    </a>
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+    </div>
+
+    {% if manage_form and appointment.trang_thai != 'DA_HUY' and appointment.trang_thai != 'HOAN_THANH' %}
+        <div class="manage-card">
+            <h2>Quản lý lịch hẹn</h2>
+
+            <form method="POST"
+                  action="{% url 'appointments:manage' appointment.pk %}">
+                {% csrf_token %}
+
+                {{ manage_form.as_p }}
+
+                <button type="submit" class="manage-button">
+                    Cập nhật lịch hẹn
+                </button>
+            </form>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

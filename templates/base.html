@@ -1,0 +1,94 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}VetClinic - Phòng khám thú y{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <a href="{% url 'home' %}" class="logo">
+            🐾 Vet<span>Clinic</span>
+        </a>
+
+        <nav class="nav">
+
+            <a href="{% url 'home' %}">Trang chủ</a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}">
+                    Dashboard
+                </a>
+
+                <a href="{% url 'appointments:list' %}">
+                    Lịch hẹn
+                </a>
+
+                <a href="{% url 'medical:list' %}">
+                    Bệnh án
+                </a>
+            {% endif %}
+
+            <a href="{% url 'home' %}#services">Dịch vụ</a>
+
+            {% if user.is_authenticated %}
+
+                <span class="welcome">
+                    Xin chào, {{ user.first_name|default:user.username }}
+                </span>
+
+                <form method="POST" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+
+                    <button type="submit" class="nav-button">
+                        Đăng xuất
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'accounts:login' %}">
+                    Đăng nhập
+                </a>
+
+                <a href="{% url 'accounts:register' %}" class="nav-button">
+                    Đăng ký
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        {% include 'partials/messages.html' %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>
+            © 2026 <span>VetClinic</span> -
+            Hệ thống quản lý phòng khám thú y
+        </p>
+    </footer>
+
+</body>
+</html>
