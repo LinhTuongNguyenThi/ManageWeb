@@ -1,0 +1,658 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Chi tiết hóa đơn - VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .invoice-page {
+        max-width: 1050px;
+        margin: 35px auto;
+        padding: 0 20px;
+    }
+
+    .invoice-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .invoice-header h1 {
+        color: #333;
+        font-size: 27px;
+        margin-bottom: 7px;
+    }
+
+    .invoice-header p {
+        color: #777;
+    }
+
+    .invoice-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .invoice-section-title {
+        color: #333;
+        font-size: 19px;
+        margin-bottom: 18px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .invoice-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+    }
+
+    .invoice-info-item {
+        background: #fff8f3;
+        padding: 13px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .invoice-info-item span {
+        display: block;
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .invoice-info-item strong {
+        color: #333;
+        font-size: 15px;
+    }
+
+    .invoice-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .invoice-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+    }
+
+    .invoice-table th,
+    .invoice-table td {
+        padding: 13px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+
+    .invoice-table th {
+        background: #fff5ee;
+        color: #555;
+        font-size: 13px;
+    }
+
+    .invoice-table td {
+        color: #444;
+        font-size: 14px;
+    }
+
+    .invoice-table td.money,
+    .invoice-table th.money {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .invoice-note {
+        margin: 0 0 15px;
+        padding: 11px 14px;
+        background: #fff8f3;
+        border-left: 3px solid #ff6900;
+        border-radius: 5px;
+        color: #777;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .invoice-total {
+        max-width: 480px;
+        margin-left: auto;
+    }
+
+    .invoice-total-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 12px 0;
+        color: #555;
+        border-bottom: 1px solid #eee;
+    }
+
+    .invoice-total-row.final {
+        font-size: 19px;
+        font-weight: 700;
+        color: #ff6900;
+        border-bottom: none;
+    }
+
+    .invoice-status {
+        display: inline-block;
+        padding: 7px 13px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .status-paid {
+        background: #e5f7eb;
+        color: #218344;
+    }
+
+    .status-unpaid {
+        background: #fff3d9;
+        color: #a66b00;
+    }
+
+    .status-cancelled {
+        background: #ffe5e5;
+        color: #c0392b;
+    }
+
+    .invoice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .invoice-actions form {
+        margin: 0;
+    }
+
+    .btn-orange,
+    .btn-green,
+    .btn-red,
+    .btn-back {
+        display: inline-block;
+        padding: 11px 18px;
+        border: none;
+        border-radius: 7px;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-orange {
+        background: #ff6900;
+        color: white;
+    }
+
+    .btn-green {
+        background: #239b56;
+        color: white;
+    }
+
+    .btn-red {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-back {
+        background: #eee;
+        color: #555;
+    }
+
+    .btn-orange:hover,
+    .btn-green:hover,
+    .btn-red:hover {
+        opacity: 0.88;
+        color: white;
+    }
+
+    .btn-back:hover {
+        background: #ddd;
+    }
+
+    .invoice-link {
+        color: #ff6900;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .invoice-link:hover {
+        text-decoration: underline;
+    }
+
+    .empty-row {
+        text-align: center !important;
+        color: #888 !important;
+        padding: 25px !important;
+    }
+
+    @media (max-width: 600px) {
+        .invoice-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .invoice-card {
+            padding: 17px;
+        }
+
+        .invoice-header h1 {
+            font-size: 23px;
+        }
+
+        .invoice-total {
+            max-width: 100%;
+        }
+    }
+
+    @media print {
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        body {
+            background: white !important;
+        }
+
+        .invoice-page {
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        .invoice-card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+            border-radius: 0;
+            break-inside: avoid;
+        }
+
+        .invoice-actions,
+        .invoice-header button,
+        .no-print {
+            display: none !important;
+        }
+
+        .invoice-table {
+            min-width: 0;
+        }
+
+        .invoice-table th,
+        .invoice-table td {
+            padding: 8px;
+        }
+
+        .invoice-note {
+            color: #555;
+        }
+    }
+</style>
+
+
+<div class="invoice-page">
+
+    <!-- HEADER -->
+    <div class="invoice-header">
+        <div>
+            <h1>Chi tiết hóa đơn</h1>
+            <p>Mã hóa đơn: #{{ hoa_don.pk }}</p>
+        </div>
+
+        <button
+            type="button"
+            class="btn-orange no-print"
+            onclick="window.print()"
+        >
+            In hóa đơn
+        </button>
+    </div>
+
+
+    <!-- THÔNG TIN HÓA ĐƠN -->
+    <div class="invoice-card">
+
+        <h2 class="invoice-section-title">
+            Thông tin hóa đơn
+        </h2>
+
+        <div class="invoice-info-grid">
+
+            <div class="invoice-info-item">
+                <span>Mã hóa đơn</span>
+                <strong>#{{ hoa_don.pk }}</strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Ngày lập</span>
+                <strong>
+                    {{ hoa_don.ngay_lap|date:"d/m/Y H:i" }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Lễ tân lập hóa đơn</span>
+                <strong>{{ hoa_don.le_tan }}</strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Phương thức thanh toán</span>
+                <strong>
+                    {{ hoa_don.get_phuong_thuc_thanh_toan_display }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Trạng thái thanh toán</span>
+
+                {% if hoa_don.trang_thai_thanh_toan == 'DA_THANH_TOAN' %}
+                    <strong class="invoice-status status-paid">
+                        Đã thanh toán
+                    </strong>
+
+                {% elif hoa_don.trang_thai_thanh_toan == 'DA_HUY' %}
+                    <strong class="invoice-status status-cancelled">
+                        Đã hủy
+                    </strong>
+
+                {% else %}
+                    <strong class="invoice-status status-unpaid">
+                        Chưa thanh toán
+                    </strong>
+                {% endif %}
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Mã bệnh án</span>
+                <strong>#{{ hoa_don.benh_an.pk }}</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- THÔNG TIN KHÁCH HÀNG -->
+    <div class="invoice-card">
+
+        <h2 class="invoice-section-title">
+            Thông tin chủ nuôi và thú cưng
+        </h2>
+
+        <div class="invoice-info-grid">
+
+            <div class="invoice-info-item">
+                <span>Chủ nuôi</span>
+                <strong>
+                    {{ hoa_don.benh_an.lich_hen.thu_cung.chu_nuoi.ho_ten }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Số điện thoại</span>
+                <strong>
+                    {{ hoa_don.benh_an.lich_hen.thu_cung.chu_nuoi.so_dien_thoai }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Thú cưng</span>
+                <strong>
+                    {{ hoa_don.benh_an.lich_hen.thu_cung.ten_thu_cung }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Ngày khám</span>
+                <strong>
+                    {{ hoa_don.benh_an.ngay_kham|date:"d/m/Y" }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Bác sĩ phụ trách</span>
+                <strong>
+                    {{ hoa_don.benh_an.lich_hen.bac_si|default:"Chưa phân công" }}
+                </strong>
+            </div>
+
+            <div class="invoice-info-item">
+                <span>Mã lịch hẹn</span>
+                <strong>
+                    #{{ hoa_don.benh_an.lich_hen.pk }}
+                </strong>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- DANH SÁCH THUỐC -->
+    <div class="invoice-card">
+
+        <h2 class="invoice-section-title">
+            Chi phí thuốc
+        </h2>
+
+        <p class="invoice-note">
+            {{ ghi_chu_gia_thuoc }}
+        </p>
+
+        <div class="invoice-table-wrapper">
+
+            <table class="invoice-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên thuốc</th>
+                        <th>Số lượng</th>
+                        <th>Đơn giá</th>
+                        <th class="money">Thành tiền</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in thuoc_items %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>{{ item.ten_thuoc }}</td>
+
+                        <td>
+                            {{ item.so_luong }} {{ item.don_vi_tinh }}
+                        </td>
+
+                        <td>
+                            {{ item.don_gia|floatformat:0 }} VNĐ
+                        </td>
+
+                        <td class="money">
+                            {{ item.thanh_tien|floatformat:0 }} VNĐ
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-row">
+                            Bệnh án chưa có thuốc.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- DANH SÁCH DỊCH VỤ -->
+    <div class="invoice-card">
+
+        <h2 class="invoice-section-title">
+            Chi phí dịch vụ
+        </h2>
+
+        <div class="invoice-table-wrapper">
+
+            <table class="invoice-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên dịch vụ</th>
+                        <th>Số lượng</th>
+                        <th>Đơn giá</th>
+                        <th class="money">Thành tiền</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in dich_vu_items %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>{{ item.ten_dich_vu }}</td>
+
+                        <td>{{ item.so_luong }}</td>
+
+                        <td>
+                            {{ item.don_gia|floatformat:0 }} VNĐ
+                        </td>
+
+                        <td class="money">
+                            {{ item.thanh_tien|floatformat:0 }} VNĐ
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-row">
+                            Bệnh án chưa có dịch vụ.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- TỔNG TIỀN -->
+    <div class="invoice-card">
+
+        <h2 class="invoice-section-title">
+            Tổng kết thanh toán
+        </h2>
+
+        <div class="invoice-total">
+
+            <div class="invoice-total-row">
+                <span>Tổng tiền thuốc hiện tại</span>
+
+                <strong>
+                    {{ tong_tien_thuoc|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+            <div class="invoice-total-row">
+                <span>Tổng tiền dịch vụ</span>
+
+                <strong>
+                    {{ tong_tien_dich_vu|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+            <div class="invoice-total-row">
+                <span>Tổng chi phí hiện tại</span>
+
+                <strong>
+                    {{ tong_chi_phi_hien_tai|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+            <div class="invoice-total-row final">
+                <span>Tổng tiền hóa đơn</span>
+
+                <strong>
+                    {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+        </div>
+
+        <p class="invoice-note" style="margin-top: 18px;">
+            Tổng tiền hóa đơn là số tiền được ghi nhận tại thời điểm lập hóa đơn.
+            Giá thuốc hiện tại có thể thay đổi theo dữ liệu trong kho.
+            Việc thay đổi giá thuốc không làm thay đổi tổng tiền của hóa đơn đã lập.
+        </p>
+
+
+        <!-- THAO TÁC -->
+        <div class="invoice-actions">
+
+            {% if hoa_don.trang_thai_thanh_toan == 'CHUA_THANH_TOAN' %}
+
+                <form
+                    method="POST"
+                    action="{% url 'billing:payment' hoa_don.pk %}"
+                    onsubmit="return confirm('Xác nhận hóa đơn đã được thanh toán?');"
+                >
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn-green">
+                        Xác nhận thanh toán
+                    </button>
+                </form>
+
+                <form
+                    method="POST"
+                    action="{% url 'billing:cancel' hoa_don.pk %}"
+                    onsubmit="return confirm('Bạn có chắc chắn muốn hủy hóa đơn này?');"
+                >
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn-red">
+                        Hủy hóa đơn
+                    </button>
+                </form>
+
+            {% endif %}
+
+            <a
+                href="{% url 'billing:list' %}"
+                class="btn-back"
+            >
+                Quay lại danh sách hóa đơn
+            </a>
+
+            <a
+                href="{% url 'medical:detail' hoa_don.benh_an.pk %}"
+                class="btn-back"
+            >
+                Xem bệnh án
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

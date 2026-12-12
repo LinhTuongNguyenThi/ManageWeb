@@ -1,0 +1,322 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Lập hóa đơn - VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .billing-create-page {
+        max-width: 950px;
+        margin: 35px auto;
+        padding: 0 20px;
+    }
+
+    .billing-create-header {
+        margin-bottom: 25px;
+    }
+
+    .billing-create-header h1 {
+        color: #333;
+        font-size: 28px;
+        margin-bottom: 8px;
+    }
+
+    .billing-create-header p {
+        color: #777;
+    }
+
+    .billing-create-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .billing-section-title {
+        font-size: 19px;
+        color: #333;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .billing-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+    }
+
+    .billing-info-item {
+        padding: 12px;
+        background: #fff8f3;
+        border-radius: 8px;
+    }
+
+    .billing-info-item span {
+        display: block;
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .billing-info-item strong {
+        color: #333;
+        font-size: 15px;
+    }
+
+    .billing-cost-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 13px 0;
+        border-bottom: 1px solid #eee;
+        color: #555;
+    }
+
+    .billing-cost-row strong {
+        color: #333;
+    }
+
+    .billing-total-box {
+        background: #fff5ed;
+        border: 1px solid #ffdfc9;
+        padding: 22px;
+        border-radius: 10px;
+        text-align: center;
+        margin-top: 18px;
+    }
+
+    .billing-total-box span {
+        display: block;
+        color: #777;
+        margin-bottom: 10px;
+    }
+
+    .billing-total-box strong {
+        color: #ff6900;
+        font-size: 30px;
+    }
+
+    .billing-method-label {
+        display: block;
+        font-weight: 600;
+        color: #444;
+        margin-bottom: 10px;
+    }
+
+    .billing-method-select {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 15px;
+        background: white;
+    }
+
+    .billing-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 22px;
+    }
+
+    .btn-orange,
+    .btn-back {
+        display: inline-block;
+        padding: 12px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-orange {
+        background: #ff6900;
+        color: white;
+    }
+
+    .btn-orange:hover {
+        background: #e85e00;
+    }
+
+    .btn-back {
+        background: #eee;
+        color: #555;
+    }
+
+    .btn-back:hover {
+        background: #ddd;
+    }
+
+    .billing-warning {
+        color: #946200;
+        background: #fff8e5;
+        padding: 13px;
+        border-radius: 8px;
+        font-size: 13px;
+        line-height: 1.6;
+        margin-top: 18px;
+    }
+
+    @media (max-width: 600px) {
+        .billing-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .billing-create-card {
+            padding: 17px;
+        }
+
+        .billing-total-box strong {
+            font-size: 25px;
+        }
+    }
+</style>
+
+<div class="billing-create-page">
+
+    <div class="billing-create-header">
+        <h1>Lập hóa đơn</h1>
+        <p>Tạo hóa đơn thanh toán từ bệnh án của thú cưng.</p>
+    </div>
+
+    <!-- THÔNG TIN BỆNH ÁN -->
+    <div class="billing-create-card">
+
+        <h2 class="billing-section-title">
+            Thông tin bệnh án
+        </h2>
+
+        <div class="billing-info-grid">
+
+            <div class="billing-info-item">
+                <span>Mã bệnh án</span>
+                <strong>#{{ benh_an.pk }}</strong>
+            </div>
+
+            <div class="billing-info-item">
+                <span>Thú cưng</span>
+                <strong>
+                    {{ benh_an.lich_hen.thu_cung.ten_thu_cung }}
+                </strong>
+            </div>
+
+            <div class="billing-info-item">
+                <span>Chủ nuôi</span>
+                <strong>
+                    {{ benh_an.lich_hen.thu_cung.chu_nuoi.ho_ten }}
+                </strong>
+            </div>
+
+            <div class="billing-info-item">
+                <span>Ngày khám</span>
+                <strong>
+                    {{ benh_an.ngay_kham|date:"d/m/Y" }}
+                </strong>
+            </div>
+
+            <div class="billing-info-item">
+                <span>Bác sĩ phụ trách</span>
+                <strong>
+                    {{ benh_an.lich_hen.bac_si }}
+                </strong>
+            </div>
+
+            <div class="billing-info-item">
+                <span>Mã lịch hẹn</span>
+                <strong>
+                    #{{ benh_an.lich_hen.pk }}
+                </strong>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- TỔNG CHI PHÍ -->
+    <div class="billing-create-card">
+
+        <h2 class="billing-section-title">
+            Chi tiết chi phí
+        </h2>
+
+        <div class="billing-cost-row">
+            <span>Tiền thuốc</span>
+            <strong>{{ tong_tien_thuoc|floatformat:0 }} VNĐ</strong>
+        </div>
+
+        <div class="billing-cost-row">
+            <span>Tiền dịch vụ</span>
+            <strong>{{ tong_tien_dich_vu|floatformat:0 }} VNĐ</strong>
+        </div>
+
+        <div class="billing-total-box">
+            <span>Tổng tiền cần thanh toán</span>
+            <strong>{{ tong_tien|floatformat:0 }} VNĐ</strong>
+        </div>
+
+        <div class="billing-warning">
+            <strong>Lưu ý:</strong>
+            Tổng tiền hóa đơn được lưu tại thời điểm lập.
+            Sau khi tạo, hóa đơn sẽ được lưu trong hệ thống.
+            Đơn giá thuốc hiển thị ở các trang chi tiết có thể
+            thay đổi theo giá hiện tại trong kho.
+        </div>
+
+    </div>
+
+    <!-- PHƯƠNG THỨC THANH TOÁN -->
+    <div class="billing-create-card">
+
+        <h2 class="billing-section-title">
+            Phương thức thanh toán
+        </h2>
+
+        <form method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn lập hóa đơn cho bệnh án này?');">
+            {% csrf_token %}
+
+            <label class="billing-method-label">
+                Chọn phương thức thanh toán
+            </label>
+
+            <select
+                name="phuong_thuc_thanh_toan"
+                class="billing-method-select"
+                required
+            >
+                <option value="">-- Chọn phương thức --</option>
+
+                {% for value, label in phuong_thuc_choices %}
+                    <option value="{{ value }}">
+                        {{ label }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+            <div class="billing-actions">
+
+                <button type="submit" class="btn-orange">
+                    Xác nhận lập hóa đơn
+                </button>
+
+                <a
+                    href="{% url 'medical:detail' benh_an.pk %}"
+                    class="btn-back"
+                >
+                    Quay lại bệnh án
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -27,17 +27,69 @@
             <a href="{% url 'home' %}">Trang chủ</a>
 
             {% if user.is_authenticated %}
+
                 <a href="{% url 'dashboard' %}">
                     Dashboard
                 </a>
 
-                <a href="{% url 'appointments:list' %}">
-                    Lịch hẹn
-                </a>
+                {% if user.is_superuser or user.profile.role == 'ADMIN' %}
 
-                <a href="{% url 'medical:list' %}">
-                    Bệnh án
-                </a>
+                    <a href="{% url 'accounts:user_list' %}">
+                        Tài khoản
+                    </a>
+
+                    <a href="{% url 'appointments:list' %}">
+                        Lịch hẹn
+                    </a>
+
+                    <a href="{% url 'medical:list' %}">
+                        Bệnh án
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}">
+                        Thú cưng
+                    </a>
+
+                    <a href="{% url 'archive:list' %}">
+                        Lưu trữ
+                    </a>
+
+                {% elif user.profile.role == 'RECEPTIONIST' %}
+
+                    <a href="{% url 'appointments:list' %}">
+                        Lịch hẹn
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}">
+                        Thú cưng
+                    </a>
+
+                {% elif user.profile.role == 'DOCTOR' %}
+
+                    <a href="{% url 'appointments:list' %}">
+                        Lịch khám
+                    </a>
+
+                    <a href="{% url 'medical:list' %}">
+                        Bệnh án
+                    </a>
+
+                {% elif user.profile.role == 'CUSTOMER' %}
+
+                    <a href="{% url 'pets:owner_profile' %}">
+                        Hồ sơ của tôi
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}">
+                        Thú cưng
+                    </a>
+
+                    <a href="{% url 'appointments:list' %}">
+                        Lịch hẹn
+                    </a>
+
+                {% endif %}
+
             {% endif %}
 
             <a href="{% url 'home' %}#services">Dịch vụ</a>

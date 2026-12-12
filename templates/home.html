@@ -29,7 +29,11 @@
 
             <a href="{% url 'home' %}">Trang chủ</a>
 
-            <a href="#services">Dịch vụ</a>
+            {% if user.is_authenticated %}
+                <a href="#workspace">Chức năng</a>
+            {% else %}
+                <a href="#services">Dịch vụ</a>
+            {% endif %}
 
             {% if user.is_authenticated %}
 
@@ -83,8 +87,8 @@
 
             {% if user.is_authenticated %}
 
-                <a href="#services" class="hero-button">
-                    Khám phá dịch vụ
+                <a href="#workspace" class="hero-button">
+                    Truy cập chức năng
                 </a>
 
             {% else %}
@@ -107,7 +111,196 @@
     </section>
 
 
+
+        <!-- PERSONAL WORKSPACE -->
+
+        {% if user.is_authenticated %}
+
+        <section class="workspace" id="workspace">
+
+            <div class="workspace-heading">
+                <div>
+                    <span class="workspace-subtitle">
+                        VETCLINIC MANAGEMENT SYSTEM
+                    </span>
+
+                    <h2>
+                        Xin chào, {{ user.first_name|default:user.username }}!
+                    </h2>
+
+                    <p>
+                        Chào mừng bạn quay trở lại với VetClinic.
+                        Hãy lựa chọn chức năng bạn muốn sử dụng.
+                    </p>
+                </div>
+
+                <div class="workspace-role">
+                    {% if role == 'ADMIN' %}
+                        Quản trị viên
+                    {% elif role == 'RECEPTIONIST' %}
+                        Lễ tân
+                    {% elif role == 'DOCTOR' %}
+                        Bác sĩ
+                    {% elif role == 'CUSTOMER' %}
+                        Khách hàng
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="workspace-grid">
+
+                {% if role == 'ADMIN' %}
+
+                    <a href="{% url 'accounts:user_list' %}" class="workspace-card">
+                        <div class="workspace-icon">👥</div>
+                        <h3>Quản lý tài khoản</h3>
+                        <p>Quản lý người dùng và thông tin phân quyền.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+
+
+                    <a href="{% url 'accounts:doctor_list' %}" class="workspace-card">
+                        <div class="workspace-icon">🩺</div>
+                        <h3>Quản lý bác sĩ</h3>
+                        <p>Xem danh sách, thêm và chỉnh sửa thông tin bác sĩ.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'accounts:receptionist_list' %}" class="workspace-card">
+                        <div class="workspace-icon">👩‍💼</div>
+                        <h3>Quản lý lễ tân</h3>
+                        <p>Xem danh sách, thêm và chỉnh sửa thông tin lễ tân.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+                    <a href="{% url 'pets:customer_list' %}" class="workspace-card">
+                        <div class="workspace-icon">👥</div>
+                        <h3>Quản lý khách hàng</h3>
+                        <p>Xem danh sách, thêm và chỉnh sửa thông tin khách hàng.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+
+                    <a href="{% url 'appointments:list' %}" class="workspace-card">
+                        <div class="workspace-icon">📅</div>
+                        <h3>Quản lý lịch hẹn</h3>
+                        <p>Theo dõi và quản lý lịch hẹn của phòng khám.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'medical:list' %}" class="workspace-card">
+                        <div class="workspace-icon">🩺</div>
+                        <h3>Quản lý bệnh án</h3>
+                        <p>Tra cứu hồ sơ khám và điều trị thú cưng.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}" class="workspace-card">
+                        <div class="workspace-icon">🐾</div>
+                        <h3>Quản lý thú cưng</h3>
+                        <p>Tra cứu thông tin thú cưng trong hệ thống.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'archive:list' %}" class="workspace-card">
+                        <div class="workspace-icon">🗄️</div>
+                        <h3>Kho lưu trữ</h3>
+                        <p>Quản lý dữ liệu đã lưu trữ và khôi phục.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                {% elif role == 'RECEPTIONIST' %}
+
+                    <a href="{% url 'appointments:list' %}" class="workspace-card">
+                        <div class="workspace-icon">📅</div>
+                        <h3>Quản lý lịch hẹn</h3>
+                        <p>Tiếp nhận và theo dõi lịch hẹn khám bệnh.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}" class="workspace-card">
+                        <div class="workspace-icon">🐾</div>
+                        <h3>Quản lý thú cưng</h3>
+                        <p>Tra cứu thông tin thú cưng và chủ nuôi.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'pets:customer_list' %}" class="workspace-card">
+                        <div class="workspace-icon">👥</div>
+                        <h3>Quản lý khách hàng</h3>
+                        <p>Tra cứu, tiếp nhận và cập nhật thông tin khách hàng.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+
+                {% elif role == 'DOCTOR' %}
+
+                    <a href="{% url 'appointments:list' %}" class="workspace-card">
+                        <div class="workspace-icon">📅</div>
+                        <h3>Lịch khám</h3>
+                        <p>Theo dõi lịch khám được phân công.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'medical:list' %}" class="workspace-card">
+                        <div class="workspace-icon">🩺</div>
+                        <h3>Quản lý bệnh án</h3>
+                        <p>Xem và lập hồ sơ khám chữa bệnh.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                {% elif role == 'CUSTOMER' %}
+
+                    <a href="{% url 'pets:owner_profile' %}" class="workspace-card">
+                        <div class="workspace-icon">👤</div>
+                        <h3>Hồ sơ cá nhân</h3>
+                        <p>Xem và cập nhật thông tin chủ nuôi.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'pets:pet_list' %}" class="workspace-card">
+                        <div class="workspace-icon">🐾</div>
+                        <h3>Thú cưng của tôi</h3>
+                        <p>Quản lý thông tin các thú cưng.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'pets:pet_create' %}" class="workspace-card">
+                        <div class="workspace-icon">➕</div>
+                        <h3>Thêm thú cưng</h3>
+                        <p>Đăng ký thêm thú cưng vào hồ sơ.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'appointments:create' %}" class="workspace-card">
+                        <div class="workspace-icon">📝</div>
+                        <h3>Đặt lịch khám</h3>
+                        <p>Đặt lịch khám cho thú cưng của bạn.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                    <a href="{% url 'appointments:list' %}" class="workspace-card">
+                        <div class="workspace-icon">📅</div>
+                        <h3>Lịch hẹn của tôi</h3>
+                        <p>Theo dõi trạng thái các lịch hẹn.</p>
+                        <span>Truy cập chức năng →</span>
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+        <!-- END PERSONAL WORKSPACE -->
+
+
+
     <!-- SERVICES -->
+
+    {% if not user.is_authenticated %}
 
     <section class="services" id="services">
 
@@ -166,6 +359,7 @@
 
     </section>
 
+    {% endif %}
 
     <!-- FOOTER -->
 

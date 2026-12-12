@@ -1,0 +1,142 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .receptionist-container {
+        max-width: 1200px;
+        margin: 40px auto;
+        padding: 25px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+
+    .receptionist-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .receptionist-header h2 {
+        color: #333;
+        margin: 0;
+    }
+
+    .receptionist-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .action-button {
+        display: inline-block;
+        padding: 10px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        color: white;
+        background: #e87932;
+        font-weight: 600;
+    }
+
+    .action-button:hover {
+        background: #d76520;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    .receptionist-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    .receptionist-table th,
+    .receptionist-table td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    .receptionist-table th {
+        background: #fff3e9;
+        color: #a94e16;
+    }
+
+    .receptionist-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .empty {
+        text-align: center !important;
+        color: #777;
+        padding: 30px !important;
+    }
+</style>
+
+<div class="receptionist-container">
+
+    <div class="receptionist-header">
+        <h2>Danh sách lễ tân</h2>
+
+        <div class="receptionist-actions">
+            <a href="{% url 'accounts:receptionist_create' %}"
+               class="action-button">
+                + Thêm lễ tân
+            </a>
+
+            <a href="{% url 'archive:manage_receptionists' %}"
+               class="action-button">
+                Quản lý lưu trữ lễ tân
+            </a>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="receptionist-table">
+            <thead>
+                <tr>
+                    <th>Mã lễ tân</th>
+                    <th>Họ và tên</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Ca trực</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for receptionist in receptionists %}
+                <tr>
+                    <td>{{ receptionist.ma_le_tan }}</td>
+                    <td>{{ receptionist.ho_ten }}</td>
+                    <td>{{ receptionist.profile.user.username }}</td>
+                    <td>{{ receptionist.so_dien_thoai }}</td>
+                    <td>{{ receptionist.email }}</td>
+                    <td>{{ receptionist.ca_truc }}</td>
+                    <td>
+                        <a href="{% url 'accounts:receptionist_edit' receptionist.pk %}"
+                           class="action-button">
+                            Chỉnh sửa
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="empty">
+                        Chưa có thông tin lễ tân.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý bác sĩ | VetClinic</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff8f2;
+            margin: 0;
+            padding: 30px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #e87932;
+        }
+
+        .description {
+            color: #666;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 11px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .add-button {
+            background: #e87932;
+            color: white;
+        }
+
+        .archive-button {
+            background: #fff0e4;
+            color: #b85b20;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #fff0e4;
+            color: #b85b20;
+        }
+
+        tr:hover {
+            background: #fffaf6;
+        }
+
+        .empty {
+            text-align: center;
+            color: #888;
+            padding: 25px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #e87932;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>Quản lý bác sĩ</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <p class="description">
+            Danh sách bác sĩ đang hoạt động trong hệ thống VetClinic.
+        </p>
+
+        <div class="actions">
+            <a href="{% url 'accounts:doctor_create' %}"
+               class="button add-button">
+                + Thêm bác sĩ
+            </a>
+
+            <a href="{% url 'archive:manage_doctors' %}"
+               class="button archive-button">
+                Quản lý lưu trữ bác sĩ
+            </a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã bác sĩ</th>
+                    <th>Họ và tên</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Chuyên khoa</th>
+                    <th>Bằng cấp</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for doctor in doctors %}
+                <tr>
+                    <td>{{ doctor.ma_bac_si }}</td>
+                    <td>{{ doctor.ho_ten }}</td>
+                    <td>{{ doctor.profile.user.username }}</td>
+                    <td>{{ doctor.so_dien_thoai }}</td>
+                    <td>{{ doctor.email }}</td>
+                    <td>{{ doctor.chuyen_khoa }}</td>
+                    <td>{{ doctor.bang_cap }}</td>
+                    <td>
+                        <a href="{% url 'accounts:doctor_edit' doctor.pk %}"
+                        class="button add-button">
+                            Chỉnh sửa
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="empty">
+                        Chưa có bác sĩ nào trong hệ thống.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <a class="back-link" href="{% url 'home' %}">
+            ← Quay lại trang chủ
+        </a>
+
+    </div>
+</body>
+</html>

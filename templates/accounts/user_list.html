@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="vi">
@@ -27,6 +26,48 @@
 
         h1 {
             color: #e87932;
+            margin-bottom: 10px;
+        }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+            align-items: center;
+        }
+
+        .filter-form input,
+        .filter-form select {
+            padding: 11px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .filter-form input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .filter-form button,
+        .reset-button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            background: #e87932;
+            color: white;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .filter-form button:hover {
+            background: #cc6425;
+        }
+
+        .reset-button {
+            background: #777;
         }
 
         table {
@@ -50,59 +91,218 @@
             background: #fffaf6;
         }
 
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .active {
+            background: #e5f7e9;
+            color: #218838;
+        }
+
+        .locked {
+            background: #ffe5e5;
+            color: #c62828;
+        }
+
+        .archived {
+            background: #eee;
+            color: #666;
+        }
+
         .back-link {
             display: inline-block;
             margin-top: 25px;
             color: #e87932;
             text-decoration: none;
         }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 18px;
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 750px;
+            }
+        }
+
+
+        .action-button {
+            padding: 7px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .lock-button {
+            background: #ffe5e5;
+            color: #c62828;
+        }
+
+        .unlock-button {
+            background: #e5f7e9;
+            color: #218838;
+        }
+
+        .lock-button:hover {
+            background: #ffd0d0;
+        }
+
+        .unlock-button:hover {
+            background: #c9efd2;
+        }
+
+
+
+
     </style>
 </head>
 
 <body>
-    <div class="container">
-        <h1>Quản lý người dùng</h1>
-        <p>Danh sách tài khoản trong hệ thống VetClinic.</p>
+<div class="container">
 
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Tên đăng nhập</th>
-                    <th>Họ và tên</th>
-                    <th>Email</th>
-                    <th>Vai trò</th>
-                    <th>Trạng thái</th>
-                </tr>
-            </thead>
+    <h1>Quản lý người dùng</h1>
+    <p>Danh sách tài khoản trong hệ thống VetClinic.</p>
 
-            <tbody>
-                {% for item in users %}
-                <tr>
-                    <td>{{ item.id }}</td>
-                    <td>{{ item.username }}</td>
-                    <td>{{ item.first_name }}</td>
-                    <td>{{ item.email }}</td>
-                    <td>{{ item.profile.get_role_display|default:"Chưa phân quyền" }}</td>
-                    <td>
-                        {% if item.is_active %}
-                            Đang hoạt động
-                        {% else %}
-                            Đã khóa
-                        {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="6">Chưa có tài khoản nào.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <!-- Tìm kiếm và lọc -->
+    <form method="GET" class="filter-form">
 
-        <a class="back-link" href="{% url 'dashboard' %}">
-            ← Quay lại Dashboard
+        <input
+            type="text"
+            name="q"
+            placeholder="Nhập tên đăng nhập, họ tên hoặc email..."
+            value="{{ keyword }}"
+        >
+
+        <select name="role">
+            <option value="">Tất cả vai trò</option>
+            <option value="ADMIN" {% if selected_role == 'ADMIN' %}selected{% endif %}>
+                Quản trị viên
+            </option>
+            <option value="DOCTOR" {% if selected_role == 'DOCTOR' %}selected{% endif %}>
+                Bác sĩ
+            </option>
+            <option value="RECEPTIONIST" {% if selected_role == 'RECEPTIONIST' %}selected{% endif %}>
+                Lễ tân
+            </option>
+            <option value="CUSTOMER" {% if selected_role == 'CUSTOMER' %}selected{% endif %}>
+                Chủ nuôi
+            </option>
+        </select>
+
+        <select name="status">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+                Đang hoạt động
+            </option>
+            <option value="locked" {% if selected_status == 'locked' %}selected{% endif %}>
+                Đã khóa
+            </option>
+            <option value="archived" {% if selected_status == 'archived' %}selected{% endif %}>
+                Đã lưu trữ
+            </option>
+        </select>
+
+        <button type="submit">Tìm kiếm</button>
+
+        <a href="{% url 'accounts:user_list' %}" class="reset-button">
+            Làm mới
         </a>
-    </div>
+
+    </form>
+
+    <!-- Danh sách người dùng -->
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tên đăng nhập</th>
+                <th>Họ và tên</th>
+                <th>Email</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in users %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.username }}</td>
+                <td>{{ item.first_name|default:"Chưa cập nhật" }}</td>
+                <td>{{ item.email|default:"Chưa cập nhật" }}</td>
+
+                <td>
+                    {% if item.profile %}
+                        {{ item.profile.get_role_display }}
+                    {% else %}
+                        Chưa phân quyền
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if item.profile.is_archived %}
+                        <span class="status archived">Đã lưu trữ</span>
+                    {% elif item.is_active %}
+                        <span class="status active">Đang hoạt động</span>
+                    {% else %}
+                        <span class="status locked">Đã khóa</span>
+                    {% endif %}
+                </td>
+
+
+
+                <td>
+                    {% if item.profile.is_archived %}
+                        <span>Không khả dụng</span>
+
+                    {% elif item.is_superuser or item.id == request.user.id %}
+                        <span>Không khả dụng</span>
+
+                    {% elif item.is_active %}
+                        <form method="POST"
+                            action="{% url 'accounts:user_lock' item.id %}"
+                            onsubmit="return confirm('Bạn có chắc chắn muốn khóa tài khoản này?');">
+                            {% csrf_token %}
+                            <button type="submit" class="action-button lock-button">
+                                Khóa
+                            </button>
+                        </form>
+
+                    {% else %}
+                        <form method="POST"
+                            action="{% url 'accounts:user_unlock' item.id %}"
+                            onsubmit="return confirm('Bạn có chắc chắn muốn mở khóa tài khoản này?');">
+                            {% csrf_token %}
+                            <button type="submit" class="action-button unlock-button">
+                                Mở khóa
+                            </button>
+                        </form>
+                    {% endif %}
+                </td>
+
+
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="7">Không tìm thấy tài khoản phù hợp.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <a class="back-link" href="{% url 'home' %}">
+        ← Quay lại trang chủ
+    </a>
+
+</div>
 </body>
 </html>

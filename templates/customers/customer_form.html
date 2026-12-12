@@ -1,0 +1,153 @@
+ 
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} | VetClinic{% endblock %}
+
+{% block content %}
+<style>
+    .customer-form-page {
+        max-width: 750px;
+        margin: 40px auto;
+        padding: 30px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.07);
+    }
+
+    .customer-form-page h1 {
+        color: #e87932;
+        margin-bottom: 10px;
+    }
+
+    .customer-form-description {
+        color: #666;
+        margin-bottom: 25px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #444;
+    }
+
+    .form-group input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: #e87932;
+        box-shadow: 0 0 0 2px rgba(232,121,50,.12);
+    }
+
+    .error-list {
+        color: #c62828;
+        font-size: 13px;
+        margin-top: 6px;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+        flex-wrap: wrap;
+    }
+
+    .form-button {
+        padding: 11px 20px;
+        border: none;
+        border-radius: 6px;
+        background: #e87932;
+        color: white;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .form-button:hover {
+        background: #cc6425;
+        color: white;
+    }
+
+    .cancel-button {
+        background: #777;
+    }
+
+    .cancel-button:hover {
+        background: #555;
+    }
+
+    @media (max-width: 768px) {
+        .customer-form-page {
+            margin: 20px 15px;
+            padding: 20px;
+        }
+    }
+</style>
+
+<div class="customer-form-page">
+
+    <h1>{{ page_title }}</h1>
+
+    <p class="customer-form-description">
+        {% if customer %}
+            Cập nhật thông tin khách hàng trong hệ thống VetClinic.
+        {% else %}
+            Nhập thông tin để tạo hồ sơ khách hàng mới.
+        {% endif %}
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="form-group">
+
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}
+            </label>
+
+            {{ field }}
+
+            {% if field.errors %}
+                <div class="error-list">
+                    {% for error in field.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+        </div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+            <div class="error-list">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <button type="submit" class="form-button">
+                {{ button_text }}
+            </button>
+
+            <a href="{% url 'pets:customer_list' %}"
+               class="form-button cancel-button">
+                Hủy
+            </a>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

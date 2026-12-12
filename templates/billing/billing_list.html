@@ -1,0 +1,366 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý hóa đơn - VetClinic{% endblock %}
+
+{% block content %}
+<style>
+    .billing-page {
+        max-width: 1200px;
+        margin: 35px auto;
+        padding: 0 20px;
+    }
+
+    .billing-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .billing-header h1 {
+        color: #333;
+        font-size: 28px;
+        margin: 0;
+    }
+
+    .billing-header p {
+        color: #777;
+        margin-top: 8px;
+    }
+
+    .billing-card {
+        background: white;
+        border-radius: 12px;
+        padding: 22px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .billing-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .billing-filter input,
+    .billing-filter select {
+        padding: 11px 13px;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+        font-size: 14px;
+    }
+
+    .billing-filter input {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .btn-orange {
+        background: #ff6900;
+        color: white;
+        border: none;
+        padding: 11px 18px;
+        border-radius: 7px;
+        text-decoration: none;
+        cursor: pointer;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .btn-orange:hover {
+        background: #e85e00;
+        color: white;
+    }
+
+    .billing-summary {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 18px;
+    }
+
+    .billing-summary strong {
+        color: #ff6900;
+    }
+
+    .billing-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .billing-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    .billing-table th,
+    .billing-table td {
+        padding: 14px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+
+    .billing-table th {
+        background: #fff5ee;
+        color: #555;
+        font-size: 13px;
+    }
+
+    .billing-table td {
+        color: #444;
+        font-size: 14px;
+    }
+
+    .billing-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-paid {
+        background: #e5f7eb;
+        color: #218344;
+    }
+
+    .status-unpaid {
+        background: #fff3d9;
+        color: #a66b00;
+    }
+
+    .status-cancelled {
+        background: #ffe5e5;
+        color: #c0392b;
+    }
+
+    .view-link {
+        color: #ff6900;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .view-link:hover {
+        text-decoration: underline;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 15px;
+        color: #888;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 25px;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 8px 13px;
+        border: 1px solid #eee;
+        border-radius: 6px;
+        text-decoration: none;
+        color: #555;
+        font-size: 14px;
+    }
+
+    .pagination a:hover,
+    .pagination .current {
+        background: #ff6900;
+        color: white;
+        border-color: #ff6900;
+    }
+
+    .pagination .disabled {
+        color: #bbb;
+        background: #f8f8f8;
+    }
+
+    @media (max-width: 600px) {
+        .billing-header h1 {
+            font-size: 23px;
+        }
+
+        .billing-card {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="billing-page">
+
+    <div class="billing-header">
+        <div>
+            <h1>Quản lý hóa đơn</h1>
+            <p>Tra cứu và quản lý hóa đơn thanh toán tại VetClinic.</p>
+        </div>
+    </div>
+
+    <div class="billing-card">
+        <form method="GET" class="billing-filter">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ keyword }}"
+                placeholder="Tìm theo mã hóa đơn, tên thú cưng hoặc chủ nuôi..."
+            >
+
+            <select name="status">
+                <option value="">Tất cả trạng thái</option>
+
+                {% for value, label in trang_thai_choices %}
+                    <option value="{{ value }}"
+                        {% if trang_thai == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="btn-orange">
+                Tìm kiếm
+            </button>
+
+            <a href="{% url 'billing:list' %}" class="btn-orange">
+                Làm mới
+            </a>
+
+        </form>
+    </div>
+
+    <div class="billing-card">
+
+        <p class="billing-summary">
+            Tìm thấy <strong>{{ total_count }}</strong> hóa đơn.
+        </p>
+
+        <div class="billing-table-wrapper">
+            <table class="billing-table">
+
+                <thead>
+                    <tr>
+                        <th>Mã hóa đơn</th>
+                        <th>Thú cưng</th>
+                        <th>Chủ nuôi</th>
+                        <th>Ngày lập</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for hoa_don in hoa_dons %}
+                    <tr>
+                        <td>#{{ hoa_don.ma_hoa_don }}</td>
+
+                        <td>
+                            {{ hoa_don.benh_an.lich_hen.thu_cung.ten_thu_cung }}
+                        </td>
+
+                        <td>
+                            {{ hoa_don.benh_an.lich_hen.thu_cung.chu_nuoi.ho_ten }}
+                        </td>
+
+                        <td>
+                            {{ hoa_don.ngay_lap|date:"d/m/Y H:i" }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
+                            </strong>
+                        </td>
+
+                        <td>
+                            {% if hoa_don.trang_thai_thanh_toan == 'DA_THANH_TOAN' %}
+                                <span class="status status-paid">
+                                    Đã thanh toán
+                                </span>
+                            {% elif hoa_don.trang_thai_thanh_toan == 'DA_HUY' %}
+                                <span class="status status-cancelled">
+                                    Đã hủy
+                                </span>
+                            {% else %}
+                                <span class="status status-unpaid">
+                                    Chưa thanh toán
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a
+                                href="{% url 'billing:detail' hoa_don.pk %}"
+                                class="view-link"
+                            >
+                                Xem chi tiết →
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <p>Không tìm thấy hóa đơn phù hợp.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pagination">
+
+            {% if page_obj.has_previous %}
+                <a href="?q={{ keyword|urlencode }}&status={{ trang_thai|urlencode }}&page=1">
+                    Đầu
+                </a>
+
+                <a href="?q={{ keyword|urlencode }}&status={{ trang_thai|urlencode }}&page={{ page_obj.previous_page_number }}">
+                    Trước
+                </a>
+            {% else %}
+                <span class="disabled">Đầu</span>
+                <span class="disabled">Trước</span>
+            {% endif %}
+
+            <span class="current">
+                Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?q={{ keyword|urlencode }}&status={{ trang_thai|urlencode }}&page={{ page_obj.next_page_number }}">
+                    Tiếp
+                </a>
+
+                <a href="?q={{ keyword|urlencode }}&status={{ trang_thai|urlencode }}&page={{ page_obj.paginator.num_pages }}">
+                    Cuối
+                </a>
+            {% else %}
+                <span class="disabled">Tiếp</span>
+                <span class="disabled">Cuối</span>
+            {% endif %}
+
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

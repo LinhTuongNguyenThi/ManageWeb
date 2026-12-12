@@ -1,92 +1,200 @@
+
+{% extends 'base.html' %}
 {% load static %}
 
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}Dashboard - VetClinic{% endblock %}
 
-    <title>Dashboard - VetClinic</title>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
 
-    <link rel="stylesheet" href="{% static 'css/home.css' %}">
-</head>
+{% block content %}
 
-<body>
+<section class="dashboard">
 
-    <header class="header">
-        <a href="{% url 'home' %}" class="logo">
-            🐾 Vet<span>Clinic</span>
-        </a>
+    <div class="dashboard-heading">
+        <div>
+            <h1>
+                Xin chào, {{ user.first_name|default:user.username }}!
+            </h1>
 
-        <nav class="nav">
-            <a href="{% url 'home' %}">Trang chủ</a>
+            <p>
+                Chào mừng bạn đến với hệ thống quản lý VetClinic.
+            </p>
+        </div>
 
-            <form method="POST" action="{% url 'accounts:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="nav-button">
-                    Đăng xuất
-                </button>
-            </form>
-        </nav>
-    </header>
+        <div class="role-label">
+            {% if role == 'ADMIN' %}
+                Quản trị viên
+            {% elif role == 'RECEPTIONIST' %}
+                Lễ tân
+            {% elif role == 'DOCTOR' %}
+                Bác sĩ
+            {% elif role == 'CUSTOMER' %}
+                Khách hàng
+            {% endif %}
+        </div>
+    </div>
 
-    <section class="services">
+    <h2 class="dashboard-section-title">Chức năng hệ thống</h2>
 
-        <h1 class="section-title">
-            Xin chào, {{ user.first_name|default:user.username }}!
-        </h1>
+    <div class="dashboard-grid">
 
-        <p class="section-description">
-            Chào mừng bạn đến với hệ thống quản lý VetClinic.
-        </p>
+        {% if role == 'ADMIN' %}
 
-        {% if profile.role == 'ADMIN' %}
+            <a href="{% url 'accounts:user_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">👥</div>
+                <h3>Quản lý tài khoản</h3>
+                <p>Xem danh sách tài khoản và quản lý người dùng.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-            <div class="service-card">
-                <div class="service-icon">⚙️</div>
-                <h3>Quản trị hệ thống</h3>
-                <p>Quản lý tài khoản, nhân viên và toàn bộ hoạt động phòng khám.</p>
-            </div>
+            <a href="{% url 'accounts:doctor_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🩺</div>
+                <h3>Quản lý bác sĩ</h3>
+                <p>Xem danh sách, thêm và chỉnh sửa thông tin bác sĩ.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-            <div class="dashboard-card">
-                <h3>Quản lý người dùng</h3>
-                <p>Xem danh sách tài khoản và thông tin phân quyền.</p>
-                <a href="{% url 'accounts:user_list' %}">
-                    Quản lý tài khoản
-                </a>
-            </div>
+            <a href="{% url 'accounts:receptionist_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">👩‍💼</div>
+                <h3>Quản lý lễ tân</h3>
+                <p>Xem danh sách, thêm và chỉnh sửa thông tin lễ tân.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-        {% elif profile.role == 'RECEPTIONIST' %}
+            <a href="{% url 'appointments:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">📅</div>
+                <h3>Quản lý lịch hẹn</h3>
+                <p>Theo dõi và quản lý lịch hẹn khám bệnh.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-            <div class="service-card">
-                <div class="service-icon">📋</div>
-                <h3>Khu vực lễ tân</h3>
-                <p>Quản lý thông tin khách hàng, lịch hẹn và hóa đơn.</p>
-            </div>
+            <a href="{% url 'medical:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🩺</div>
+                <h3>Quản lý bệnh án</h3>
+                <p>Theo dõi hồ sơ khám và điều trị thú cưng.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-        {% elif profile.role == 'DOCTOR' %}
+            <!-- QUẢN LÝ HÓA ĐƠN -->
+            <a href="{% url 'billing:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🧾</div>
+                <h3>Quản lý hóa đơn</h3>
+                <p>Theo dõi hóa đơn, trạng thái thanh toán và tra cứu giao dịch.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-            <div class="service-card">
-                <div class="service-icon">🩺</div>
-                <h3>Khu vực bác sĩ</h3>
-                <p>Quản lý lịch khám, bệnh án, thuốc và dịch vụ điều trị.</p>
-            </div>
+            <a href="{% url 'pets:pet_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🐾</div>
+                <h3>Quản lý thú cưng</h3>
+                <p>Xem danh sách thú cưng trong hệ thống.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-        {% elif profile.role == 'CUSTOMER' %}
+            <a href="{% url 'archive:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🗄️</div>
+                <h3>Kho lưu trữ</h3>
+                <p>Quản lý dữ liệu đã lưu trữ và khôi phục.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
 
-            <div class="service-card">
-                <div class="service-icon">🐾</div>
-                <h3>Khu vực khách hàng</h3>
-                <p>Quản lý thú cưng và theo dõi lịch hẹn khám bệnh.</p>
-            </div>
+        {% elif role == 'RECEPTIONIST' %}
+
+            <a href="{% url 'appointments:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">📅</div>
+                <h3>Quản lý lịch hẹn</h3>
+                <p>Tiếp nhận, xác nhận và theo dõi lịch hẹn.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'pets:pet_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🐾</div>
+                <h3>Thông tin thú cưng</h3>
+                <p>Tra cứu danh sách thú cưng.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <!-- QUẢN LÝ HÓA ĐƠN -->
+            <a href="{% url 'billing:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🧾</div>
+                <h3>Quản lý hóa đơn</h3>
+                <p>Lập hóa đơn, theo dõi và xác nhận thanh toán.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+        {% elif role == 'DOCTOR' %}
+
+            <a href="{% url 'appointments:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">📅</div>
+                <h3>Lịch khám</h3>
+                <p>Theo dõi các lịch khám được phân công.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'medical:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🩺</div>
+                <h3>Quản lý bệnh án</h3>
+                <p>Xem và lập hồ sơ khám chữa bệnh.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+        {% elif role == 'CUSTOMER' %}
+
+            <a href="{% url 'pets:owner_profile' %}" class="dashboard-card">
+                <div class="dashboard-icon">👤</div>
+                <h3>Hồ sơ chủ nuôi</h3>
+                <p>Xem và cập nhật thông tin cá nhân.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'pets:pet_list' %}" class="dashboard-card">
+                <div class="dashboard-icon">🐾</div>
+                <h3>Thú cưng của tôi</h3>
+                <p>Quản lý thông tin các thú cưng.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'pets:pet_create' %}" class="dashboard-card">
+                <div class="dashboard-icon">➕</div>
+                <h3>Thêm thú cưng</h3>
+                <p>Đăng ký thêm thú cưng vào hồ sơ.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'appointments:create' %}" class="dashboard-card">
+                <div class="dashboard-icon">📝</div>
+                <h3>Đặt lịch khám</h3>
+                <p>Tạo lịch hẹn khám cho thú cưng.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+            <a href="{% url 'appointments:list' %}" class="dashboard-card">
+                <div class="dashboard-icon">📅</div>
+                <h3>Lịch hẹn của tôi</h3>
+                <p>Theo dõi trạng thái các lịch hẹn.</p>
+                <span>Truy cập chức năng →</span>
+            </a>
+
+        {% else %}
+
+            <p class="dashboard-empty">
+                Tài khoản chưa được thiết lập vai trò phù hợp.
+                Vui lòng liên hệ quản trị viên.
+            </p>
 
         {% endif %}
 
-    </section>
+        <!-- Đổi mật khẩu: dùng chung cho mọi vai trò -->
+        <a href="{% url 'accounts:password_change' %}" class="dashboard-card">
+            <div class="dashboard-icon">🔐</div>
+            <h3>Đổi mật khẩu</h3>
+            <p>Cập nhật mật khẩu để bảo vệ tài khoản VetClinic.</p>
+            <span>Truy cập chức năng →</span>
+        </a>
 
-    <footer class="footer">
-        <p>© 2026 <span>VetClinic</span> - Hệ thống quản lý phòng khám thú y</p>
-    </footer>
+    </div>
 
-</body>
-</html>
+</section>
+
+{% endblock %}

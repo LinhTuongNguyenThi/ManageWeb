@@ -125,18 +125,8 @@
         font-size: 14px;
     }
 
-    .form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 17px;
-    }
-
     .form-group {
         margin-bottom: 16px;
-    }
-
-    .form-group.full-width {
-        grid-column: 1 / -1;
     }
 
     .form-group label {
@@ -163,6 +153,7 @@
     }
 
     .btn-submit {
+        display: inline-block;
         border: none;
         background: #ff6900;
         color: white;
@@ -171,26 +162,101 @@
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+        text-decoration: none;
     }
 
     .btn-submit:hover {
         background: #e85e00;
+        color: white;
     }
 
     .section-note {
         color: #888;
         font-size: 13px;
         margin-bottom: 18px;
+        line-height: 1.6;
+    }
+
+    .cost-summary {
+        max-width: 550px;
+        margin-left: auto;
+    }
+
+    .cost-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 13px 0;
+        color: #555;
+        font-size: 15px;
+    }
+
+    .cost-row strong {
+        color: #333;
+        font-weight: 700;
+    }
+
+    .cost-divider {
+        border-top: 1px dashed #ddd;
+        margin: 8px 0;
+    }
+
+    .cost-row.cost-total {
+        font-size: 18px;
+        color: #292929;
+    }
+
+    .cost-row.cost-total strong {
+        color: #ff6900;
+        font-size: 21px;
+    }
+
+    /* KHU VỰC HÓA ĐƠN */
+
+    .invoice-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+
+    .invoice-link {
+        color: #ed6500;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .invoice-link:hover {
+        text-decoration: underline;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-unpaid {
+        color: #a15c00;
+        background: #fff2d8;
+    }
+
+    .status-paid {
+        color: #18794e;
+        background: #e4f5eb;
+    }
+
+    .status-cancelled {
+        color: #b42318;
+        background: #fde8e7;
     }
 
     @media (max-width: 650px) {
-        .info-grid,
-        .form-grid {
+        .info-grid {
             grid-template-columns: 1fr;
-        }
-
-        .form-group.full-width {
-            grid-column: auto;
         }
 
         .detail-card {
@@ -201,11 +267,21 @@
             font-size: 23px;
         }
     }
+
+    @media (max-width: 500px) {
+        .cost-row {
+            font-size: 14px;
+        }
+
+        .cost-row.cost-total strong {
+            font-size: 18px;
+        }
+    }
 </style>
 
 <div class="medical-detail-page">
 
-    <!-- Tiêu đề -->
+    <!-- TIÊU ĐỀ -->
     <div class="page-header">
         <div>
             <h1>Chi tiết bệnh án</h1>
@@ -220,7 +296,7 @@
         </a>
     </div>
 
-    <!-- Thông tin lịch hẹn và thú cưng -->
+    <!-- THÔNG TIN KHÁM BỆNH -->
     <div class="detail-card">
         <div class="card-title">Thông tin khám bệnh</div>
 
@@ -263,7 +339,7 @@
         </div>
     </div>
 
-    <!-- Triệu chứng -->
+    <!-- TRIỆU CHỨNG -->
     <div class="detail-card">
         <div class="card-title">Triệu chứng</div>
         <div class="medical-text">
@@ -271,7 +347,7 @@
         </div>
     </div>
 
-    <!-- Chẩn đoán -->
+    <!-- CHẨN ĐOÁN -->
     <div class="detail-card">
         <div class="card-title">Kết quả chẩn đoán</div>
         <div class="medical-text">
@@ -279,11 +355,10 @@
         </div>
     </div>
 
-    <!-- Danh sách thuốc -->
+    <!-- DANH SÁCH THUỐC -->
     <div class="detail-card">
         <div class="card-title">Đơn thuốc</div>
 
-        {% if medical_record.don_thuocs.all %}
         <div class="medical-table-wrapper">
             <table class="medical-table">
                 <thead>
@@ -305,19 +380,23 @@
                         <td>{{ item.thuoc.don_vi_tinh }}</td>
                         <td>{{ item.huong_dan_su_dung }}</td>
                     </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-message">
+                            Chưa có thuốc được kê trong bệnh án này.
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-        {% else %}
-            <div class="empty-message">Chưa có thuốc được kê trong bệnh án này.</div>
-        {% endif %}
     </div>
 
-    <!-- Thêm thuốc -->
+    <!-- THÊM THUỐC -->
     {% if can_edit %}
     <div class="detail-card">
         <div class="card-title">Kê thêm thuốc</div>
+
         <p class="section-note">
             Số lượng thuốc sẽ được tự động trừ khỏi kho sau khi lưu thành công.
         </p>
@@ -343,11 +422,10 @@
     </div>
     {% endif %}
 
-    <!-- Danh sách dịch vụ -->
+    <!-- DANH SÁCH DỊCH VỤ -->
     <div class="detail-card">
         <div class="card-title">Dịch vụ đã sử dụng</div>
 
-        {% if medical_record.chi_tiet_dich_vus.all %}
         <div class="medical-table-wrapper">
             <table class="medical-table">
                 <thead>
@@ -363,20 +441,31 @@
                     {% for item in medical_record.chi_tiet_dich_vus.all %}
                     <tr>
                         <td>{{ forloop.counter }}</td>
-                        <td><strong>{{ item.dich_vu.ten_dich_vu }}</strong></td>
+
+                        <td>
+                            <strong>{{ item.dich_vu.ten_dich_vu }}</strong>
+                        </td>
+
                         <td>{{ item.so_luong }}</td>
-                        <td>{{ item.don_gia_ap_dung|floatformat:0 }} VNĐ</td>
+
+                        <td>
+                            {{ item.don_gia_ap_dung|floatformat:0 }} VNĐ
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="empty-message">
+                            Chưa có dịch vụ nào được ghi nhận.
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-        {% else %}
-            <div class="empty-message">Chưa có dịch vụ nào được ghi nhận.</div>
-        {% endif %}
     </div>
 
-    <!-- Thêm dịch vụ -->
+    <!-- THÊM DỊCH VỤ -->
     {% if can_edit %}
     <div class="detail-card">
         <div class="card-title">Thêm dịch vụ</div>
@@ -399,6 +488,123 @@
                 + Thêm dịch vụ
             </button>
         </form>
+    </div>
+    {% endif %}
+
+    <!-- TỔNG HỢP CHI PHÍ -->
+    <div class="detail-card">
+        <div class="card-title">Tổng hợp chi phí khám bệnh</div>
+
+        <div class="cost-summary">
+            <div class="cost-row">
+                <span>Tổng tiền thuốc</span>
+                <strong>
+                    {{ tong_tien_thuoc|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+            <div class="cost-row">
+                <span>Tổng tiền dịch vụ</span>
+                <strong>
+                    {{ tong_tien_dich_vu|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+
+            <div class="cost-divider"></div>
+
+            <div class="cost-row cost-total">
+                <span>Tổng chi phí</span>
+                <strong>
+                    {{ tong_chi_phi|floatformat:0 }} VNĐ
+                </strong>
+            </div>
+        </div>
+
+        <p class="section-note">
+            Chi phí được tổng hợp từ thuốc và dịch vụ đã ghi nhận trong bệnh án.
+            Đây chưa phải hóa đơn thanh toán chính thức.
+        </p>
+    </div>
+
+    <!-- QUẢN LÝ HÓA ĐƠN -->
+    {% if role == 'ADMIN' or role == 'RECEPTIONIST' %}
+    <div class="detail-card">
+
+        <div class="card-title">Hóa đơn thanh toán</div>
+
+        {% if role == 'RECEPTIONIST' %}
+        <div class="invoice-actions">
+            <a href="{% url 'billing:create' medical_record.pk %}" class="btn-submit">
+                + Lập hóa đơn
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="medical-table-wrapper">
+            <table class="medical-table">
+                <thead>
+                    <tr>
+                        <th>Mã hóa đơn</th>
+                        <th>Ngày lập</th>
+                        <th>Tổng tiền</th>
+                        <th>Phương thức</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for hoa_don in medical_record.hoa_dons.all %}
+                    <tr>
+                        <td>
+                            <strong>HD-{{ hoa_don.ma_hoa_don }}</strong>
+                        </td>
+
+                        <td>{{ hoa_don.ngay_lap|date:"d/m/Y H:i" }}</td>
+
+                        <td>
+                            <strong>
+                                {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ hoa_don.get_phuong_thuc_thanh_toan_display }}
+                        </td>
+
+                        <td>
+                            {% if hoa_don.trang_thai_thanh_toan == 'DA_THANH_TOAN' %}
+                                <span class="status status-paid">Đã thanh toán</span>
+                            {% elif hoa_don.trang_thai_thanh_toan == 'DA_HUY' %}
+                                <span class="status status-cancelled">Đã hủy</span>
+                            {% else %}
+                                <span class="status status-unpaid">Chưa thanh toán</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="{% url 'billing:detail' hoa_don.pk %}" class="invoice-link">
+                                Xem chi tiết
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-message">
+                            Bệnh án này chưa có hóa đơn.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="section-note" style="margin-top:15px;">
+            Tổng chi phí bệnh án và tổng tiền hóa đơn là hai thông tin riêng biệt.
+            Hóa đơn lưu tổng tiền tại thời điểm được lập.
+        </p>
+
     </div>
     {% endif %}
 

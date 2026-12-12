@@ -1,0 +1,241 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Chi tiết khách hàng | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .customer-detail-page {
+        max-width: 1100px;
+        margin: 35px auto;
+        padding: 30px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, .07);
+    }
+
+    .detail-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .detail-heading h1 {
+        margin: 0;
+        color: #e87932;
+    }
+
+    .detail-section {
+        margin-top: 25px;
+    }
+
+    .detail-section h2 {
+        color: #b85b20;
+        font-size: 21px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #fff0e4;
+    }
+
+    .customer-info {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 20px;
+    }
+
+    .info-item {
+        padding: 15px;
+        background: #fffaf6;
+        border-radius: 8px;
+    }
+
+    .info-label {
+        display: block;
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .info-value {
+        color: #333;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .customer-btn {
+        display: inline-block;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #e87932;
+        color: white;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .customer-btn:hover {
+        background: #cc6425;
+        color: white;
+    }
+
+    .customer-back {
+        display: inline-block;
+        margin-top: 25px;
+        color: #e87932;
+        text-decoration: none;
+    }
+
+    .pet-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    .pet-table th,
+    .pet-table td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    .pet-table th {
+        background: #fff0e4;
+        color: #b85b20;
+        white-space: nowrap;
+    }
+
+    .pet-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .empty-message {
+        text-align: center;
+        color: #888;
+        padding: 25px;
+    }
+
+    @media (max-width: 768px) {
+        .customer-detail-page {
+            margin: 15px;
+            padding: 18px;
+            overflow-x: auto;
+        }
+
+        .customer-info {
+            grid-template-columns: 1fr;
+        }
+
+        .pet-table {
+            min-width: 650px;
+        }
+    }
+</style>
+
+<div class="customer-detail-page">
+
+    <div class="detail-heading">
+        <div>
+            <h1>Chi tiết khách hàng</h1>
+            <p>Thông tin chủ nuôi và danh sách thú cưng.</p>
+        </div>
+
+        <a
+            href="{% url 'pets:customer_update' customer.pk %}"
+            class="customer-btn"
+        >
+            Chỉnh sửa thông tin
+        </a>
+    </div>
+
+    <div class="detail-section">
+        <h2>Thông tin chủ nuôi</h2>
+
+        <div class="customer-info">
+
+            <div class="info-item">
+                <span class="info-label">Mã khách hàng</span>
+                <span class="info-value">
+                    {{ customer.ma_chu_nuoi }}
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Họ và tên</span>
+                <span class="info-value">
+                    {{ customer.ho_ten }}
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Số điện thoại</span>
+                <span class="info-value">
+                    {{ customer.so_dien_thoai }}
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Email</span>
+                <span class="info-value">
+                    {{ customer.email|default:"Chưa cập nhật" }}
+                </span>
+            </div>
+
+            <div class="info-item" style="grid-column: 1 / -1;">
+                <span class="info-label">Địa chỉ</span>
+                <span class="info-value">
+                    {{ customer.dia_chi }}
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="detail-section">
+        <h2>Danh sách thú cưng</h2>
+
+        <table class="pet-table">
+            <thead>
+                <tr>
+                    <th>Mã thú cưng</th>
+                    <th>Tên thú cưng</th>
+                    <th>Loài</th>
+                    <th>Giống</th>
+                    <th>Ngày sinh</th>
+                    <th>Giới tính</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for pet in pets %}
+                <tr>
+                    <td>{{ pet.ma_thu_cung }}</td>
+                    <td>{{ pet.ten_thu_cung }}</td>
+                    <td>{{ pet.loai }}</td>
+                    <td>{{ pet.giong|default:"Chưa cập nhật" }}</td>
+                    <td>
+                        {{ pet.ngay_sinh|date:"d/m/Y"|default:"Chưa cập nhật" }}
+                    </td>
+                    <td>{{ pet.gioi_tinh }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-message">
+                        Khách hàng hiện chưa có thú cưng nào.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <a href="{% url 'pets:customer_list' %}" class="customer-back">
+        ← Quay lại danh sách khách hàng
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,103 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Xác minh tài khoản - VetClinic</title>
+
+    <link rel="stylesheet"
+          href="{% static 'css/auth.css' %}">
+</head>
+
+<body>
+
+<div class="register-container">
+
+    <!-- Ảnh thú cưng -->
+    <div class="register-image">
+        <img src="{% static 'images/pets-hero.jpg' %}"
+             alt="Thú cưng tại VetClinic">
+    </div>
+
+    <!-- Nội dung xác minh OTP -->
+    <div class="register-content">
+
+        <div class="brand">
+            <span class="paw">🐾</span>
+            Vet<span>Clinic</span>
+        </div>
+
+        <h1 class="register-title">
+            Xác <span>minh</span>
+        </h1>
+
+        
+        <div class="otp-notice">
+
+            <div class="otp-notice-icon">
+                ✉
+            </div>
+
+            <h3>Kiểm tra hộp thư của bạn</h3>
+
+            <p class="otp-notice-text">
+                Chúng tôi đã gửi mã xác minh gồm 6 chữ số đến địa chỉ email:
+            </p>
+
+            <div class="otp-email">
+                {{ email }}
+            </div>
+
+            <p class="otp-notice-hint">
+                Vui lòng kiểm tra hộp thư đến hoặc thư rác.
+                Mã xác minh có hiệu lực trong <strong>5 phút</strong>.
+            </p>
+
+        </div>
+
+
+        <form method="POST" class="register-form">
+
+            {% csrf_token %}
+
+            <div class="otp-input-group">
+                <input
+                    type="text"
+                    name="otp"
+                    placeholder="Nhập mã OTP gồm 6 chữ số"
+                    maxlength="6"
+                    minlength="6"
+                    pattern="[0-9]{6}"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <button type="submit" class="register-button">
+                Xác minh tài khoản
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Không thể xác minh?
+
+            <a href="{% url 'accounts:register' %}">
+                Quay lại đăng ký
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

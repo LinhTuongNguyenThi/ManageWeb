@@ -155,12 +155,7 @@ class LeTan(models.Model):
     was_active_before_archive = models.BooleanField(
         default=True,
         verbose_name='Tài khoản hoạt động trước khi lưu trữ'
-    )    
-
-    was_active_before_archive = models.BooleanField(
-        default=True,
-        verbose_name='Tài khoản hoạt động trước khi lưu trữ'
-    )    
+    )        
 
     class Meta:
         db_table = 'LE_TAN'
@@ -169,3 +164,70 @@ class LeTan(models.Model):
 
     def __str__(self):
         return self.ho_ten
+
+
+
+class OTPChallenge(models.Model):
+
+    first_name = models.CharField(
+        max_length=150,
+        verbose_name='Họ và tên'
+    )
+
+    email = models.EmailField(
+        max_length=254,
+        verbose_name='Email'
+    )
+
+    phone = models.CharField(
+        max_length=15,
+        verbose_name='Số điện thoại'
+    )
+
+    dia_chi = models.CharField(
+        max_length=255,
+        verbose_name='Địa chỉ'
+    )
+
+
+    username = models.CharField(
+        max_length=150,
+        verbose_name='Tên đăng nhập'
+    )
+
+    password_hash = models.CharField(
+        max_length=256,
+        verbose_name='Mật khẩu đã mã hóa'
+    )
+
+    otp_hash = models.CharField(
+        max_length=128,
+        verbose_name='OTP đã mã hóa'
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Thời điểm tạo'
+    )
+
+    expires_at = models.DateTimeField(
+        verbose_name='Thời điểm hết hạn'
+    )
+
+    attempts = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name='Số lần nhập sai'
+    )
+
+    is_used = models.BooleanField(
+        default=False,
+        verbose_name='Đã sử dụng'
+    )
+
+    class Meta:
+        verbose_name = 'Yêu cầu xác minh OTP'
+        verbose_name_plural = 'Yêu cầu xác minh OTP'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.email} - {self.created_at}"

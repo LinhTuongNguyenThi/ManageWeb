@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | VetClinic</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff8f2;
+            margin: 0;
+            padding: 30px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #e87932;
+        }
+
+        .section-title {
+            color: #b85b20;
+            margin-top: 28px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #e87932;
+        }
+
+        .error {
+            color: #d93025;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .submit-button {
+            background: #e87932;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-left: 12px;
+            color: #e87932;
+            text-decoration: none;
+        }
+
+        .message {
+            padding: 12px 15px;
+            margin: 15px 0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>{{ page_title }}</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <p>Nhập thông tin tài khoản và hồ sơ bác sĩ.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <h3 class="section-title">Thông tin tài khoản</h3>
+
+            {% for field in form %}
+                {% if field.name == 'username' or field.name == 'password1' or field.name == 'password2' %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+                            <div class="error">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            <h3 class="section-title">Thông tin bác sĩ</h3>
+
+            {% for field in form %}
+                {% if field.name == 'ho_ten' or field.name == 'so_dien_thoai' or field.name == 'email' or field.name == 'chuyen_khoa' or field.name == 'bang_cap' %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+                            <div class="error">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            {% for error in form.non_field_errors %}
+                <div class="error">{{ error }}</div>
+            {% endfor %}
+
+            <button type="submit" class="submit-button">
+                Lưu thông tin bác sĩ
+            </button>
+
+            <a href="{% url 'accounts:doctor_list' %}" class="back-link">
+                Quay lại
+            </a>
+
+        </form>
+    </div>
+</body>
+</html>

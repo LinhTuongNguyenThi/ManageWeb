@@ -1,4 +1,6 @@
 
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -8,9 +10,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from appointments.models import LichHen
+from inventory.models import Thuoc
 from .models import BenhAn, DonThuoc, ChiTietDichVu
 from .forms import BenhAnForm, DonThuocForm, ChiTietDichVuForm
-from inventory.models import Thuoc
 
 
 def _get_role(user):
@@ -64,7 +66,9 @@ def benh_an_list_view(request):
     role = _get_role(request.user)
 
     if role not in ['ADMIN', 'RECEPTIONIST', 'DOCTOR']:
-        raise PermissionDenied('Bạn không có quyền xem danh sách bệnh án.')
+        raise PermissionDenied(
+            'Bạn không có quyền xem danh sách bệnh án.'
+        )
 
     benh_ans = BenhAn.objects.select_related(
         'lich_hen',
@@ -74,7 +78,9 @@ def benh_an_list_view(request):
     )
 
     if role == 'DOCTOR':
-        benh_ans = benh_ans.filter(lich_hen__bac_si__profile__user=request.user)
+        benh_ans = benh_ans.filter(
+            lich_hen__bac_si__profile__user=request.user
+        )
 
     keyword = request.GET.get('q', '').strip()
 
@@ -103,20 +109,32 @@ def benh_an_create_view(request, appointment_id):
     )
 
     if not _can_manage_medical(request.user, appointment):
-        raise PermissionDenied('Bạn không có quyền tạo bệnh án này.')
+        raise PermissionDenied(
+            'Bạn không có quyền tạo bệnh án này.'
+        )
 
     if appointment.trang_thai not in ['DA_XAC_NHAN', 'HOAN_THANH']:
         messages.error(
             request,
             'Chỉ có thể tạo bệnh án cho lịch hẹn đã xác nhận hoặc hoàn thành.'
         )
-        return redirect('appointments:detail', pk=appointment.pk)
+        return redirect(
+            'appointments:detail',
+            pk=appointment.pk
+        )
 
-    if BenhAn.objects.filter(lich_hen=appointment).exists():
-        messages.warning(request, 'Lịch hẹn này đã có bệnh án.')
+    benh_an_cu = BenhAn.objects.filter(
+        lich_hen=appointment
+    ).first()
+
+    if benh_an_cu:
+        messages.warning(
+            request,
+            'Lịch hẹn này đã có bệnh án.'
+        )
         return redirect(
             'medical:detail',
-            pk=BenhAn.objects.get(lich_hen=appointment).pk,
+            pk=benh_an_cu.pk
         )
 
     if request.method == 'POST':
@@ -127,8 +145,15 @@ def benh_an_create_view(request, appointment_id):
             benh_an.lich_hen = appointment
             benh_an.save()
 
-            messages.success(request, 'Tạo bệnh án thành công.')
-            return redirect('medical:detail', pk=benh_an.pk)
+            messages.success(
+                request,
+                'Tạo bệnh án thành công.'
+            )
+
+            return redirect(
+                'medical:detail',
+                pk=benh_an.pk
+            )
     else:
         form = BenhAnForm(initial={
             'ngay_kham': timezone.localdate(),
@@ -141,9 +166,11 @@ def benh_an_create_view(request, appointment_id):
     })
 
 
+
 @login_required(login_url='accounts:login')
 def benh_an_detail_view(request, pk):
-    """Xem chi tiết bệnh án."""
+    """Xem chi tiết bệnh án và tổng hợp chi phí."""
+
     benh_an = get_object_or_404(
         BenhAn.objects.select_related(
             'lich_hen',
@@ -154,33 +181,77 @@ def benh_an_detail_view(request, pk):
         ).prefetch_related(
             'don_thuocs__thuoc',
             'chi_tiet_dich_vus__dich_vu',
+            'hoa_dons',
         ),
         pk=pk,
     )
 
-    if not _can_view_medical(request.user, benh_an.lich_hen):
-        raise PermissionDenied('Bạn không có quyền xem bệnh án này.')
+    if not _can_view_medical(
+        request.user,
+        benh_an.lich_hen
+    ):
+        raise PermissionDenied(
+            'Bạn không có quyền xem bệnh án này.'
+        )
 
     role = _get_role(request.user)
-    can_manage = _can_manage_medical(request.user, benh_an.lich_hen)
+
+    can_manage = _can_manage_medical(
+        request.user,
+        benh_an.lich_hen
+    )
 
     medicine_form = DonThuocForm()
     service_form = ChiTietDichVuForm()
 
-    return render(request, 'medical/medical_detail.html', {
-        # Tên biến chính
+    # Tính tổng tiền thuốc theo đơn giá hiện tại trong kho.
+    tong_tien_thuoc = sum(
+        (
+            item.so_luong * item.thuoc.don_gia
+            for item in benh_an.don_thuocs.all()
+        ),
+        Decimal('0.00')
+    )
+
+    # Tính tổng tiền dịch vụ theo đơn giá đã lưu.
+    tong_tien_dich_vu = sum(
+        (
+            item.so_luong * item.don_gia_ap_dung
+            for item in benh_an.chi_tiet_dich_vus.all()
+        ),
+        Decimal('0.00')
+    )
+
+    # Tổng chi phí bệnh án.
+    tong_chi_phi = (
+        tong_tien_thuoc + tong_tien_dich_vu
+    )
+
+    context = {
         'benh_an': benh_an,
+        'medical_record': benh_an,
+
         'role': role,
         'can_manage': can_manage,
-        'don_thuoc_form': medicine_form,
-        'dich_vu_form': service_form,
-
-        # Tên biến tương thích với template hiện tại
-        'medical_record': benh_an,
         'can_edit': can_manage,
+
+        'don_thuoc_form': medicine_form,
         'medicine_form': medicine_form,
+
+        'dich_vu_form': service_form,
         'service_form': service_form,
-    })
+
+        'tong_tien_thuoc': tong_tien_thuoc,
+        'tong_tien_dich_vu': tong_tien_dich_vu,
+        'tong_chi_phi': tong_chi_phi,
+    }
+
+    return render(
+        request,
+        'medical/medical_detail.html',
+        context
+    )
+
 
 
 @login_required(login_url='accounts:login')
@@ -192,8 +263,13 @@ def don_thuoc_add_view(request, pk):
         pk=pk,
     )
 
-    if not _can_manage_medical(request.user, benh_an.lich_hen):
-        raise PermissionDenied('Bạn không có quyền kê đơn thuốc.')
+    if not _can_manage_medical(
+        request.user,
+        benh_an.lich_hen
+    ):
+        raise PermissionDenied(
+            'Bạn không có quyền kê đơn thuốc.'
+        )
 
     form = DonThuocForm(request.POST)
 
@@ -202,7 +278,10 @@ def don_thuoc_add_view(request, pk):
             request,
             'Thông tin thuốc chưa hợp lệ. Vui lòng kiểm tra lại.'
         )
-        return redirect('medical:detail', pk=pk)
+        return redirect(
+            'medical:detail',
+            pk=pk
+        )
 
     thuoc_da_chon = form.cleaned_data['thuoc']
     so_luong = form.cleaned_data['so_luong']
@@ -215,17 +294,27 @@ def don_thuoc_add_view(request, pk):
             )
 
             if thuoc.han_su_dung < timezone.localdate():
-                messages.error(request, 'Thuốc đã hết hạn sử dụng.')
-                return redirect('medical:detail', pk=pk)
+                messages.error(
+                    request,
+                    'Thuốc đã hết hạn sử dụng.'
+                )
+                return redirect(
+                    'medical:detail',
+                    pk=pk
+                )
 
             if thuoc.so_luong_ton < so_luong:
                 messages.error(
                     request,
-                    f'Kho chỉ còn {thuoc.so_luong_ton} {thuoc.don_vi_tinh}.'
+                    f'Kho chỉ còn {thuoc.so_luong_ton} '
+                    f'{thuoc.don_vi_tinh}.'
                 )
-                return redirect('medical:detail', pk=pk)
+                return redirect(
+                    'medical:detail',
+                    pk=pk
+                )
 
-            # Tạo chi tiết đơn thuốc
+            # Tạo chi tiết đơn thuốc.
             DonThuoc.objects.create(
                 benh_an=benh_an,
                 thuoc=thuoc,
@@ -233,9 +322,11 @@ def don_thuoc_add_view(request, pk):
                 huong_dan_su_dung=huong_dan,
             )
 
-            # Trừ tồn kho
+            # Cập nhật tồn kho.
             thuoc.so_luong_ton -= so_luong
-            thuoc.save(update_fields=['so_luong_ton'])
+            thuoc.save(
+                update_fields=['so_luong_ton']
+            )
 
         messages.success(
             request,
@@ -243,9 +334,15 @@ def don_thuoc_add_view(request, pk):
         )
 
     except Thuoc.DoesNotExist:
-        messages.error(request, 'Không tìm thấy thuốc trong kho.')
+        messages.error(
+            request,
+            'Không tìm thấy thuốc trong kho.'
+        )
 
-    return redirect('medical:detail', pk=pk)
+    return redirect(
+        'medical:detail',
+        pk=pk
+    )
 
 
 @login_required(login_url='accounts:login')
@@ -257,8 +354,13 @@ def dich_vu_add_view(request, pk):
         pk=pk,
     )
 
-    if not _can_manage_medical(request.user, benh_an.lich_hen):
-        raise PermissionDenied('Bạn không có quyền thêm dịch vụ.')
+    if not _can_manage_medical(
+        request.user,
+        benh_an.lich_hen
+    ):
+        raise PermissionDenied(
+            'Bạn không có quyền thêm dịch vụ.'
+        )
 
     form = ChiTietDichVuForm(request.POST)
 
@@ -266,12 +368,22 @@ def dich_vu_add_view(request, pk):
         chi_tiet = form.save(commit=False)
         chi_tiet.benh_an = benh_an
 
-        # Lưu lại đơn giá tại thời điểm sử dụng dịch vụ.
+        # Lưu đơn giá tại thời điểm sử dụng dịch vụ.
         chi_tiet.don_gia_ap_dung = chi_tiet.dich_vu.don_gia
+
         chi_tiet.save()
 
-        messages.success(request, 'Thêm dịch vụ vào bệnh án thành công.')
+        messages.success(
+            request,
+            'Thêm dịch vụ vào bệnh án thành công.'
+        )
     else:
-        messages.error(request, 'Thông tin dịch vụ chưa hợp lệ. Vui lòng kiểm tra lại.')
+        messages.error(
+            request,
+            'Thông tin dịch vụ chưa hợp lệ. Vui lòng kiểm tra lại.'
+        )
 
-    return redirect('medical:detail', pk=pk)
+    return redirect(
+        'medical:detail',
+        pk=pk
+    )

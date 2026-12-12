@@ -1,0 +1,301 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý khách hàng | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .customer-page {
+        max-width: 1200px;
+        margin: 35px auto;
+        padding: 30px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, .07);
+    }
+
+    .customer-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .customer-heading h1 {
+        color: #e87932;
+        margin: 0;
+    }
+
+    .customer-heading p {
+        color: #666;
+        margin-top: 8px;
+    }
+
+    .customer-search {
+        display: flex;
+        gap: 10px;
+        margin: 25px 0;
+        flex-wrap: wrap;
+    }
+
+    .customer-search input {
+        flex: 1;
+        min-width: 230px;
+        padding: 11px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+    }
+
+    .customer-btn {
+        display: inline-block;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #e87932;
+        color: white;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .customer-btn:hover {
+        background: #cc6425;
+        color: white;
+    }
+
+    .customer-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    .customer-table th,
+    .customer-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    .customer-table th {
+        background: #fff0e4;
+        color: #b85b20;
+        white-space: nowrap;
+    }
+
+    .customer-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .customer-link {
+        color: #e87932;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .customer-link:hover {
+        text-decoration: underline;
+    }
+
+    /* PHÂN TRANG */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 25px;
+        flex-wrap: wrap;
+    }
+
+    .pagination a {
+        display: inline-block;
+        padding: 8px 14px;
+        background: #e87932;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: 0.2s;
+    }
+
+    .pagination a:hover {
+        background: #cc6425;
+    }
+
+    .pagination-info {
+        font-size: 14px;
+        color: #555;
+        font-weight: 600;
+    }
+
+    .customer-back {
+        display: inline-block;
+        margin-top: 25px;
+        color: #e87932;
+        text-decoration: none;
+    }
+
+    @media (max-width: 768px) {
+        .customer-page {
+            margin: 15px;
+            padding: 18px;
+            overflow-x: auto;
+        }
+
+        .customer-table {
+            min-width: 850px;
+        }
+    }
+</style>
+
+<div class="customer-page">
+
+    <div class="customer-heading">
+        <div>
+            <h1>Quản lý khách hàng</h1>
+            <p>Danh sách chủ nuôi trong hệ thống VetClinic.</p>
+        </div>
+
+        <a href="{% url 'pets:customer_create' %}" class="customer-btn">
+            + Thêm khách hàng
+        </a>
+    </div>
+
+    <!-- TÌM KIẾM KHÁCH HÀNG -->
+    <form method="GET" class="customer-search">
+        <input
+            type="text"
+            name="q"
+            value="{{ keyword }}"
+            placeholder="Tìm theo họ tên, số điện thoại hoặc email..."
+        >
+
+        <button type="submit" class="customer-btn">
+            Tìm kiếm
+        </button>
+
+        <a href="{% url 'pets:customer_list' %}" class="customer-btn">
+            Làm mới
+        </a>
+    </form>
+
+    <!-- DANH SÁCH KHÁCH HÀNG -->
+    <table class="customer-table">
+        <thead>
+            <tr>
+                <th>Mã khách hàng</th>
+                <th>Họ và tên</th>
+                <th>Số điện thoại</th>
+                <th>Email</th>
+                <th>Địa chỉ</th>
+                <th>Số thú cưng</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for customer in customers %}
+            <tr>
+                <td>{{ customer.ma_chu_nuoi }}</td>
+                <td>{{ customer.ho_ten }}</td>
+                <td>{{ customer.so_dien_thoai }}</td>
+                <td>{{ customer.email|default:"Chưa cập nhật" }}</td>
+                <td>{{ customer.dia_chi }}</td>
+                <td>{{ customer.active_pet_count }}</td>
+
+                <td>
+                    <a
+                        href="{% url 'pets:customer_detail' customer.pk %}"
+                        class="customer-link"
+                    >
+                        Xem chi tiết
+                    </a>
+
+                    <span style="color: #ccc; margin: 0 5px;">|</span>
+
+                    <a
+                        href="{% url 'pets:customer_update' customer.pk %}"
+                        class="customer-link"
+                    >
+                        Chỉnh sửa
+                    </a>
+
+                    {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' %}
+                        <span style="color: #ccc; margin: 0 5px;">|</span>
+
+                        <form
+                            method="POST"
+                            action="{% url 'archive:archive_owner' customer.pk %}"
+                            style="display: inline;"
+                            onsubmit="return confirm('Bạn có chắc chắn muốn lưu trữ khách hàng này?');"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                style="
+                                    border: none;
+                                    background: none;
+                                    color: #dc3545;
+                                    cursor: pointer;
+                                    font-weight: 600;
+                                    font-size: 14px;
+                                "
+                            >
+                                Lưu trữ
+                            </button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center;">
+                    Không tìm thấy khách hàng phù hợp.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- THANH PHÂN TRANG -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+            <a href="?page=1{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Đầu
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Trước
+            </a>
+        {% endif %}
+
+        <span class="pagination-info">
+            Trang {{ page_obj.number }}
+            / {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Tiếp
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if keyword %}&q={{ keyword|urlencode }}{% endif %}">
+                Cuối
+            </a>
+        {% endif %}
+
+    </div>
+    {% endif %}
+
+    <a href="{% url 'home' %}" class="customer-back">
+        ← Quay lại trang chủ
+    </a>
+
+</div>
+
+{% endblock %}

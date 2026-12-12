@@ -3,6 +3,10 @@ from django import forms
 from .models import ChuNuoi, ThuCung
 
 
+# =====================================================
+# FORM THÔNG TIN CHỦ NUÔI / KHÁCH HÀNG
+# =====================================================
+
 class OwnerForm(forms.ModelForm):
 
     class Meta:
@@ -40,16 +44,30 @@ class OwnerForm(forms.ModelForm):
             }),
         }
 
-    # Kiểm tra số điện thoại trùng
+    # -------------------------------------------------
+    # KIỂM TRA SỐ ĐIỆN THOẠI
+    # -------------------------------------------------
+
     def clean_so_dien_thoai(self):
-        so_dien_thoai = self.cleaned_data['so_dien_thoai'].strip()
+
+        so_dien_thoai = self.cleaned_data.get(
+            'so_dien_thoai', ''
+        ).strip()
+
+        if not so_dien_thoai:
+            raise forms.ValidationError(
+                'Vui lòng nhập số điện thoại.'
+            )
 
         queryset = ChuNuoi.objects.filter(
             so_dien_thoai=so_dien_thoai
         )
 
+        # Không kiểm tra trùng với chính hồ sơ đang sửa
         if self.instance.pk:
-            queryset = queryset.exclude(pk=self.instance.pk)
+            queryset = queryset.exclude(
+                pk=self.instance.pk
+            )
 
         if queryset.exists():
             raise forms.ValidationError(
@@ -58,8 +76,12 @@ class OwnerForm(forms.ModelForm):
 
         return so_dien_thoai
 
-    # Kiểm tra email trùng
+    # -------------------------------------------------
+    # KIỂM TRA EMAIL
+    # -------------------------------------------------
+
     def clean_email(self):
+
         email = self.cleaned_data.get('email')
 
         if not email:
@@ -67,10 +89,15 @@ class OwnerForm(forms.ModelForm):
 
         email = email.strip().lower()
 
-        queryset = ChuNuoi.objects.filter(email__iexact=email)
+        queryset = ChuNuoi.objects.filter(
+            email__iexact=email
+        )
 
+        # Không kiểm tra trùng với chính hồ sơ đang sửa
         if self.instance.pk:
-            queryset = queryset.exclude(pk=self.instance.pk)
+            queryset = queryset.exclude(
+                pk=self.instance.pk
+            )
 
         if queryset.exists():
             raise forms.ValidationError(
@@ -80,6 +107,9 @@ class OwnerForm(forms.ModelForm):
         return email
 
 
+# =====================================================
+# FORM THÔNG TIN THÚ CƯNG
+# =====================================================
 
 class ThuCungForm(forms.ModelForm):
 

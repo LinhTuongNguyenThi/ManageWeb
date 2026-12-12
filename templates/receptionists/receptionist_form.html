@@ -1,0 +1,124 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .receptionist-form-container {
+        max-width: 650px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+
+    .receptionist-form-container h2 {
+        color: #333;
+        margin-bottom: 25px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 7px;
+        font-weight: 600;
+        color: #444;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: #e87932;
+    }
+
+    .errorlist {
+        color: #dc3545;
+        font-size: 14px;
+        padding-left: 20px;
+    }
+
+    .form-buttons {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .submit-button,
+    .back-button {
+        padding: 11px 18px;
+        border: none;
+        border-radius: 6px;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    .submit-button {
+        background: #e87932;
+        color: white;
+    }
+
+    .submit-button:hover {
+        background: #d76520;
+    }
+
+    .back-button {
+        background: #eee;
+        color: #333;
+    }
+</style>
+
+<div class="receptionist-form-container">
+
+    <h2>{{ page_title }}</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            {{ form.non_field_errors }}
+        {% endif %}
+
+        {% for field in form %}
+            <div class="form-group">
+
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                {% endif %}
+
+                {{ field.errors }}
+
+            </div>
+        {% endfor %}
+
+        <div class="form-buttons">
+            <button type="submit" class="submit-button">
+                Lưu thông tin
+            </button>
+
+            <a href="{% url 'accounts:receptionist_list' %}"
+               class="back-button">
+                Quay lại
+            </a>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}
