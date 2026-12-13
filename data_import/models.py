@@ -309,3 +309,68 @@ class ImportReference(models.Model):
         return (
             f"{self.sheet_name}: {self.external_key}"
         )
+
+
+class ImportUniqueValue(models.Model):
+    """
+    Lưu các giá trị cần kiểm tra trùng trong một file nhập.
+
+    Ví dụ:
+    - chu_nuoi / so_dien_thoai / 0912345678
+    - chu_nuoi / email / a@example.com
+
+    Cho phép lưu nhiều dòng có cùng giá trị để phát hiện
+    dữ liệu trùng xuyên nhiều batch.
+    """
+
+    import_file = models.ForeignKey(
+        "data_import.ImportFile",
+        on_delete=models.CASCADE,
+        related_name="unique_values",
+    )
+
+    entity = models.CharField(
+        max_length=50,
+    )
+
+    field_name = models.CharField(
+        max_length=100,
+    )
+
+    normalized_value = models.CharField(
+        max_length=255,
+    )
+
+    source_row_number = models.PositiveIntegerField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        db_table = "DATA_IMPORT_UNIQUE_VALUE"
+
+        indexes = [
+            models.Index(
+                fields=[
+                    "import_file",
+                    "entity",
+                    "field_name",
+                    "normalized_value",
+                ],
+                name="idx_import_unique_lookup",
+            ),
+        ]
+
+        ordering = [
+            "entity",
+            "field_name",
+            "normalized_value",
+            "source_row_number",
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.entity}.{self.field_name}: "
+            f"{self.normalized_value}"
+        )
