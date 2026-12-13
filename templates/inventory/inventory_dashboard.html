@@ -27,9 +27,11 @@
         margin: 0;
     }
 
+    /* THỐNG KÊ */
+
     .inventory-stats {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 20px;
         margin-bottom: 35px;
     }
@@ -37,7 +39,7 @@
     .stat-card {
         background: #fff;
         border-radius: 12px;
-        padding: 25px;
+        padding: 22px;
         box-shadow: 0 3px 12px rgba(0,0,0,0.06);
         border-left: 5px solid #ff6900;
     }
@@ -55,6 +57,16 @@
         font-weight: bold;
     }
 
+    .stat-card.warning {
+        border-left-color: #e6a23c;
+    }
+
+    .stat-card.danger {
+        border-left-color: #dc3545;
+    }
+
+    /* CÁC CHỨC NĂNG */
+
     .inventory-actions {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -66,6 +78,17 @@
         padding: 25px;
         border-radius: 12px;
         box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .action-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.09);
+    }
+
+    .action-icon {
+        font-size: 32px;
+        margin-bottom: 12px;
     }
 
     .action-card h2 {
@@ -77,6 +100,7 @@
     .action-card p {
         color: #777;
         line-height: 1.6;
+        min-height: 48px;
     }
 
     .action-links {
@@ -133,7 +157,10 @@
 
     <div class="inventory-heading">
         <h1>Quản lý kho</h1>
-        <p>Quản lý thuốc, số lượng tồn kho và danh mục dịch vụ của VetClinic.</p>
+        <p>
+            Quản lý thuốc, dịch vụ, lô thuốc,
+            nhập kho và hoạt động xuất kho của VetClinic.
+        </p>
     </div>
 
     <!-- THỐNG KÊ -->
@@ -150,29 +177,43 @@
             <div class="number">{{ tong_so_dich_vu }}</div>
         </div>
 
-        <div class="stat-card">
+        <div class="stat-card warning">
             <h3>Thuốc sắp hết</h3>
             <div class="number">{{ thuoc_sap_het }}</div>
         </div>
 
-        <div class="stat-card">
-            <h3>Thuốc hết hạn</h3>
+        <div class="stat-card danger">
+            <h3>Lô thuốc đã hết hạn còn tồn</h3>
             <div class="number">{{ thuoc_het_han }}</div>
+        </div>
+
+        <div class="stat-card warning">
+            <h3>Lô thuốc sắp hết hạn</h3>
+            <div class="number">{{ thuoc_sap_het_han }}</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Phiếu nhập chờ xác nhận</h3>
+            <div class="number">{{ phieu_nhap_cho_xac_nhan }}</div>
         </div>
 
     </div>
 
-    <!-- QUẢN LÝ -->
+    <!-- CÁC CHỨC NĂNG QUẢN LÝ -->
 
     <div class="inventory-actions">
 
+        <!-- 1. QUẢN LÝ THUỐC -->
+
         <div class="action-card">
+
+            <div class="action-icon">💊</div>
 
             <h2>Quản lý thuốc</h2>
 
             <p>
-                Theo dõi danh sách thuốc, đơn giá, số lượng tồn
-                và hạn sử dụng.
+                Theo dõi danh sách thuốc, đơn giá,
+                số lượng tồn và thông tin thuốc.
             </p>
 
             <div class="action-links">
@@ -182,16 +223,22 @@
                     Danh sách thuốc
                 </a>
 
-                <a href="{% url 'inventory:thuoc_create' %}"
-                   class="action-btn secondary">
-                    Thêm thuốc
-                </a>
+                {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+                    <a href="{% url 'inventory:thuoc_create' %}"
+                       class="action-btn secondary">
+                        Thêm thuốc
+                    </a>
+                {% endif %}
 
             </div>
 
         </div>
 
+        <!-- 2. QUẢN LÝ DỊCH VỤ -->
+
         <div class="action-card">
+
+            <div class="action-icon">🏥</div>
 
             <h2>Quản lý dịch vụ</h2>
 
@@ -207,9 +254,97 @@
                     Danh sách dịch vụ
                 </a>
 
-                <a href="{% url 'inventory:dich_vu_create' %}"
-                   class="action-btn secondary">
-                    Thêm dịch vụ
+                {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+                    <a href="{% url 'inventory:dich_vu_create' %}"
+                       class="action-btn secondary">
+                        Thêm dịch vụ
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <!-- 3. QUẢN LÝ LÔ THUỐC -->
+
+        <div class="action-card">
+
+            <div class="action-icon">📦</div>
+
+            <h2>Quản lý lô thuốc</h2>
+
+            <p>
+                Theo dõi số lô, hạn sử dụng,
+                số lượng còn lại và tình trạng thuốc.
+            </p>
+
+            <div class="action-links">
+
+                <a href="{% url 'inventory:lo_thuoc_list' %}"
+                   class="action-btn">
+                    Danh sách lô thuốc
+                </a>
+
+                {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+                    <a href="{% url 'inventory:lo_thuoc_create' %}"
+                       class="action-btn secondary">
+                        Tạo lô thuốc
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <!-- 4. QUẢN LÝ PHIẾU NHẬP -->
+
+        <div class="action-card">
+
+            <div class="action-icon">🧾</div>
+
+            <h2>Quản lý phiếu nhập kho</h2>
+
+            <p>
+                Lập phiếu nhập thuốc, theo dõi trạng thái
+                và xác nhận nhập kho.
+            </p>
+
+            <div class="action-links">
+
+                <a href="{% url 'inventory:phieu_nhap_list' %}"
+                   class="action-btn">
+                    Danh sách phiếu nhập
+                </a>
+
+                {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+                    <a href="{% url 'inventory:phieu_nhap_create' %}"
+                       class="action-btn secondary">
+                        Tạo phiếu nhập
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <!-- 5. LỊCH SỬ XUẤT KHO -->
+
+        <div class="action-card">
+
+            <div class="action-icon">📤</div>
+
+            <h2>Lịch sử xuất kho</h2>
+
+            <p>
+                Tra cứu các lần xuất thuốc,
+                số lượng xuất và lý do xuất kho.
+            </p>
+
+            <div class="action-links">
+
+                <a href="{% url 'inventory:lich_su_xuat_kho_list' %}"
+                   class="action-btn">
+                    Xem lịch sử xuất kho
                 </a>
 
             </div>

@@ -1,0 +1,344 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .receipt-container {
+        max-width: 1100px;
+        margin: 30px auto;
+        padding: 25px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,.08);
+        font-family: Arial, sans-serif;
+    }
+
+    .receipt-title {
+        color: #e87932;
+        font-weight: bold;
+        margin-bottom: 25px;
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin: 25px 0 15px;
+        color: #333;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    .receipt-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .receipt-table th,
+    .receipt-table td {
+        padding: 10px;
+        border: 1px solid #eee;
+        text-align: left;
+    }
+
+    .receipt-table th {
+        background: #fff3e9;
+        color: #a94e14;
+    }
+
+    .receipt-table input,
+    .receipt-table select {
+        min-width: 100px;
+    }
+
+    .btn-orange {
+        background: #e87932;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .btn-orange:hover {
+        background: #d76520;
+    }
+
+    .btn-secondary {
+        background: #777;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .btn-delete {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 7px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .total-box {
+        text-align: right;
+        font-size: 20px;
+        font-weight: bold;
+        margin-top: 20px;
+        color: #e87932;
+    }
+
+    .errorlist {
+        color: #dc3545;
+        font-size: 13px;
+        padding-left: 18px;
+    }
+
+    .action-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 25px;
+    }
+</style>
+
+<div class="receipt-container">
+
+    <h2 class="receipt-title">{{ title }}</h2>
+
+    <form method="POST" id="receipt-form">
+        {% csrf_token %}
+
+        <h4 class="section-title">1. Thông tin phiếu nhập</h4>
+
+        <div class="mb-3">
+            <label>Ghi chú nhập kho</label>
+            {{ form.ghi_chu }}
+            {{ form.ghi_chu.errors }}
+        </div>
+
+        <h4 class="section-title">2. Chi tiết thuốc nhập</h4>
+
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <div style="overflow-x:auto;">
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th style="width:35%">Lô thuốc</th>
+                        <th style="width:15%">Số lượng</th>
+                        <th style="width:20%">Đơn giá nhập (VNĐ)</th>
+                        <th style="width:20%">Thành tiền (VNĐ)</th>
+                        <th style="width:10%">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody id="receipt-items">
+
+                    {% for item_form in formset %}
+                    <tr class="receipt-row">
+
+                        {% for hidden in item_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <td>
+                            {{ item_form.lo_thuoc }}
+                            {{ item_form.lo_thuoc.errors }}
+                        </td>
+
+                        <td>
+                            {{ item_form.so_luong_nhap }}
+                            {{ item_form.so_luong_nhap.errors }}
+                        </td>
+
+                        <td>
+                            {{ item_form.don_gia_nhap }}
+                            {{ item_form.don_gia_nhap.errors }}
+                        </td>
+
+                        <td class="line-total">0</td>
+
+                        <td>
+                            {{ item_form.DELETE.as_hidden }}
+                            <button type="button"
+                                    class="btn-delete delete-row">
+                                Xóa
+                            </button>
+                        </td>
+
+                        {% for error in item_form.non_field_errors %}
+                            <td>{{ error }}</td>
+                        {% endfor %}
+
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <button type="button"
+                class="btn-orange"
+                id="add-row"
+                style="margin-top:15px;">
+            + Thêm thuốc
+        </button>
+
+        <div class="total-box">
+            Tổng tiền:
+            <span id="grand-total">0</span> VNĐ
+        </div>
+
+        <div class="action-buttons">
+            <a href="{% url 'inventory:phieu_nhap_list' %}"
+               class="btn-secondary"
+               style="text-decoration:none;">
+                Quay lại
+            </a>
+
+            <button type="submit" class="btn-orange">
+                {{ button_text }}
+            </button>
+        </div>
+
+    </form>
+
+    <template id="empty-form-template">
+        <tr class="receipt-row">
+
+            {% for hidden in formset.empty_form.hidden_fields %}
+                {{ hidden }}
+            {% endfor %}
+
+            <td>
+                {{ formset.empty_form.lo_thuoc }}
+            </td>
+
+            <td>
+                {{ formset.empty_form.so_luong_nhap }}
+            </td>
+
+            <td>
+                {{ formset.empty_form.don_gia_nhap }}
+            </td>
+
+            <td class="line-total">0</td>
+
+            <td>
+                {{ formset.empty_form.DELETE.as_hidden }}
+                <button type="button"
+                        class="btn-delete delete-row">
+                    Xóa
+                </button>
+            </td>
+
+        </tr>
+    </template>
+
+</div>
+
+<script>
+(function () {
+    const totalForms = document.getElementById('id_chitietphieunhap_set-TOTAL_FORMS');
+    const rowsContainer = document.getElementById('receipt-items');
+    const addButton = document.getElementById('add-row');
+    const template = document.getElementById('empty-form-template');
+
+    // Django thường dùng tên prefix mặc định theo model.
+    // Lấy chính xác prefix từ management form.
+    const managementInput = document.querySelector(
+        'input[name$="-TOTAL_FORMS"]'
+    );
+
+    if (!managementInput) return;
+
+    const prefix = managementInput.name.replace('-TOTAL_FORMS', '');
+
+    function parseNumber(value) {
+        return Number(String(value || '').replace(/[.,\s]/g, '')) || 0;
+    }
+
+    function formatNumber(number) {
+        return Math.round(number).toLocaleString('vi-VN');
+    }
+
+    function calculateTotals() {
+        let grandTotal = 0;
+
+        rowsContainer.querySelectorAll('.receipt-row').forEach(row => {
+            if (row.style.display === 'none') return;
+
+            const quantity = parseNumber(
+                row.querySelector('input[name$="-so_luong_nhap"]')?.value
+            );
+
+            const price = parseNumber(
+                row.querySelector('input[name$="-don_gia_nhap"]')?.value
+            );
+
+            const lineTotal = quantity * price;
+            grandTotal += lineTotal;
+
+            const totalCell = row.querySelector('.line-total');
+
+            if (totalCell) {
+                totalCell.textContent = formatNumber(lineTotal);
+            }
+        });
+
+        document.getElementById('grand-total').textContent =
+            formatNumber(grandTotal);
+    }
+
+    addButton.addEventListener('click', function () {
+        const index = Number(managementInput.value);
+
+        const html = template.innerHTML.replace(
+            /__prefix__/g,
+            index
+        );
+
+        rowsContainer.insertAdjacentHTML('beforeend', html);
+
+        managementInput.value = index + 1;
+
+        calculateTotals();
+    });
+
+    rowsContainer.addEventListener('input', calculateTotals);
+    rowsContainer.addEventListener('change', calculateTotals);
+
+    rowsContainer.addEventListener('click', function (event) {
+        if (!event.target.classList.contains('delete-row')) return;
+
+        const row = event.target.closest('.receipt-row');
+        const deleteInput = row.querySelector('input[name$="-DELETE"]');
+
+        if (deleteInput) {
+            deleteInput.value = 'on';
+        }
+
+        row.style.display = 'none';
+
+        calculateTotals();
+    });
+
+    calculateTotals();
+})();
+</script>
+
+{% endblock %}

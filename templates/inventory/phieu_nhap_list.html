@@ -1,0 +1,446 @@
+
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block title %}Quản lý phiếu nhập kho | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-container {
+        max-width: 1250px;
+        margin: 30px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .page-title {
+        color: #333;
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0 0 8px;
+    }
+
+    .page-description {
+        color: #777;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .btn-primary {
+        display: inline-block;
+        background: #ff6900;
+        color: white;
+        padding: 11px 18px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .btn-primary:hover {
+        background: #e85f00;
+        color: white;
+    }
+
+    .filter-card,
+    .table-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .filter-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .filter-form input,
+    .filter-form select {
+        padding: 11px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        min-width: 220px;
+    }
+
+    .btn-search {
+        background: #ff6900;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 11px 22px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .btn-reset {
+        display: inline-block;
+        padding: 11px 18px;
+        background: #eee;
+        color: #444;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .inventory-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
+    }
+
+    .inventory-table th {
+        background: #fff3e9;
+        color: #555;
+        padding: 15px 12px;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .inventory-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee;
+        color: #444;
+        font-size: 14px;
+    }
+
+    .inventory-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-draft {
+        background: #fff1d6;
+        color: #a66a00;
+    }
+
+    .status-confirmed {
+        background: #e5f7eb;
+        color: #218838;
+    }
+
+    .status-cancelled {
+        background: #ffe5e5;
+        color: #c62828;
+    }
+
+    .btn-detail {
+        display: inline-block;
+        color: #ff6900;
+        text-decoration: none;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .btn-detail:hover {
+        color: #d95300;
+        text-decoration: underline;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 45px 15px;
+        color: #888;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 20px;
+        flex-wrap: wrap;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 8px 12px;
+        border-radius: 5px;
+        text-decoration: none;
+        border: 1px solid #ddd;
+        color: #555;
+    }
+
+    .pagination .current {
+        background: #ff6900;
+        color: white;
+        border-color: #ff6900;
+    }
+
+    @media (max-width: 600px) {
+        .page-title {
+            font-size: 22px;
+        }
+
+        .filter-form input,
+        .filter-form select {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="inventory-container">
+
+    <!-- TIÊU ĐỀ -->
+
+    <div class="page-header">
+
+        <div>
+            <h2 class="page-title">Quản lý phiếu nhập kho</h2>
+
+            <p class="page-description">
+                Theo dõi các phiếu nhập thuốc và trạng thái xác nhận.
+            </p>
+        </div>
+
+        {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+            <a href="{% url 'inventory:phieu_nhap_create' %}"
+               class="btn-primary">
+                + Tạo phiếu nhập
+            </a>
+        {% endif %}
+
+    </div>
+
+
+    <!-- TÌM KIẾM VÀ LỌC -->
+
+    <div class="filter-card">
+
+        <form method="GET" class="filter-form">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ query }}"
+                placeholder="Nhập mã phiếu hoặc tên nhân viên..."
+            >
+
+            <select name="status">
+
+                <option value="all"
+                    {% if status == 'all' %}selected{% endif %}>
+                    Tất cả trạng thái
+                </option>
+
+                <option value="NHAP"
+                    {% if status == 'NHAP' %}selected{% endif %}>
+                    Đang lập
+                </option>
+
+                <option value="DA_XAC_NHAN"
+                    {% if status == 'DA_XAC_NHAN' %}selected{% endif %}>
+                    Đã xác nhận
+                </option>
+
+                <option value="DA_HUY"
+                    {% if status == 'DA_HUY' %}selected{% endif %}>
+                    Đã hủy
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn-search">
+                Tìm kiếm
+            </button>
+
+            <a href="{% url 'inventory:phieu_nhap_list' %}"
+               class="btn-reset">
+                Đặt lại
+            </a>
+
+        </form>
+
+    </div>
+
+
+    <!-- BẢNG PHIẾU NHẬP -->
+
+    <div class="table-card">
+
+        <div class="table-responsive">
+
+            <table class="inventory-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã phiếu</th>
+                        <th>Ngày nhập</th>
+                        <th>Nhân viên lập</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for phieu in phieu_nhaps %}
+
+                        <tr>
+
+                            <!-- STT -->
+
+                            <td>
+                                {{ forloop.counter0|add:page_obj.start_index }}
+                            </td>
+
+                            <!-- MÃ PHIẾU -->
+
+                            <td>
+                                <a href="{% url 'inventory:phieu_nhap_detail' phieu.pk %}"
+                                   class="btn-detail">
+                                    #{{ phieu.pk }}
+                                </a>
+                            </td>
+
+                            <!-- NGÀY NHẬP -->
+
+                            <td>
+                                {{ phieu.ngay_nhap|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <!-- NHÂN VIÊN LẬP -->
+
+                            <td>
+                                {{ phieu.profile.user.username }}
+                            </td>
+
+                            <!-- TỔNG TIỀN -->
+
+                            <td>
+                                <strong>
+                                    {{ phieu.tong_tien_nhap|vnd }} VNĐ
+                                </strong>
+                            </td>
+
+                            <!-- TRẠNG THÁI -->
+
+                            <td>
+
+                                {% if phieu.trang_thai == 'NHAP' %}
+
+                                    <span class="status status-draft">
+                                        Đang lập
+                                    </span>
+
+                                {% elif phieu.trang_thai == 'DA_XAC_NHAN' %}
+
+                                    <span class="status status-confirmed">
+                                        Đã xác nhận
+                                    </span>
+
+                                {% elif phieu.trang_thai == 'DA_HUY' %}
+
+                                    <span class="status status-cancelled">
+                                        Đã hủy
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <!-- THAO TÁC -->
+
+                            <td>
+                                <a href="{% url 'inventory:phieu_nhap_detail' phieu.pk %}"
+                                   class="btn-detail">
+                                    Xem chi tiết
+                                </a>
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="7">
+
+                                <div class="empty-state">
+                                    <h3>Chưa có phiếu nhập nào</h3>
+
+                                    <p>
+                                        Hãy tạo phiếu nhập đầu tiên để bắt đầu quản lý nhập kho.
+                                    </p>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PHÂN TRANG -->
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="pagination">
+
+                {% if page_obj.has_previous %}
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page=1">
+                        Đầu
+                    </a>
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.previous_page_number }}">
+                        Trước
+                    </a>
+
+                {% endif %}
+
+                <span class="current">
+                    {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.next_page_number }}">
+                        Sau
+                    </a>
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.paginator.num_pages }}">
+                        Cuối
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

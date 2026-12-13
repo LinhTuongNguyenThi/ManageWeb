@@ -1,0 +1,207 @@
+
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block title %}Quản lý dịch vụ{% endblock %}
+
+{% block content %}
+<style>
+    .inventory-container {
+        max-width: 1200px;
+        margin: 30px auto;
+        padding: 25px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,.08);
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .page-header h2 {
+        color: #333;
+        margin: 0;
+    }
+
+    .btn-orange {
+        background: #ff6900;
+        color: white;
+        padding: 10px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-orange:hover {
+        background: #e65e00;
+        color: white;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .search-form input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    th {
+        background: #fff3e8;
+        color: #333;
+        white-space: nowrap;
+    }
+
+    .edit-link {
+        color: #e87519;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .empty-message {
+        text-align: center;
+        padding: 25px;
+        color: #888;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 22px;
+    }
+
+    .pagination a {
+        color: #e87519;
+        text-decoration: none;
+    }
+
+    @media (max-width: 650px) {
+        .page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="inventory-container">
+
+    <div class="page-header">
+        <h2>Quản lý dịch vụ</h2>
+
+        {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+            <a href="{% url 'inventory:dich_vu_create' %}" class="btn-orange">
+                + Thêm dịch vụ
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="GET" class="search-form">
+        <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Tìm theo tên, loại dịch vụ hoặc mô tả..."
+        >
+        <button type="submit" class="btn-orange">Tìm kiếm</button>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên dịch vụ</th>
+                    <th>Loại dịch vụ</th>
+                    <th>Đơn giá</th>
+                    <th>Mô tả</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for dich_vu in dich_vus %}
+                <tr>
+                    <td>{{ forloop.counter0|add:page_obj.start_index }}</td>
+                    <td>{{ dich_vu.ten_dich_vu }}</td>
+                    <td>{{ dich_vu.loai_dich_vu|default:"Chưa phân loại" }}</td>
+                    <td>{{ dich_vu.don_gia|vnd }} VNĐ</td>
+                    <td>{{ dich_vu.mo_ta|default:"-"|truncatechars:70 }}</td>
+                    <td>
+                        {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+                            <a
+                                href="{% url 'inventory:dich_vu_edit' dich_vu.pk %}"
+                                class="edit-link"
+                            >
+                                Chỉnh sửa
+                            </a>
+                        {% else %}
+                            <span>-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-message">
+                        Chưa có dịch vụ nào.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+            <a href="?q={{ query|urlencode }}&page=1">Đầu</a>
+            <a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">
+                Trước
+            </a>
+        {% endif %}
+
+        <span>
+            Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">
+                Sau
+            </a>
+            <a href="?q={{ query|urlencode }}&page={{ page_obj.paginator.num_pages }}">
+                Cuối
+            </a>
+        {% endif %}
+
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

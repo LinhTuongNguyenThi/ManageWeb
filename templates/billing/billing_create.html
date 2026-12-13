@@ -1,5 +1,6 @@
 
 {% extends 'base.html' %}
+{% load currency_filters %}
 
 {% block title %}Lập hóa đơn - VetClinic{% endblock %}
 
@@ -30,7 +31,7 @@
         background: white;
         padding: 25px;
         border-radius: 12px;
-        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        box-shadow: 0 3px 15px rgba(0, 0, 0, 0.06);
         margin-bottom: 22px;
     }
 
@@ -222,7 +223,11 @@
             <div class="billing-info-item">
                 <span>Bác sĩ phụ trách</span>
                 <strong>
-                    {{ benh_an.lich_hen.bac_si }}
+                    {% if benh_an.lich_hen.bac_si %}
+                        {{ benh_an.lich_hen.bac_si }}
+                    {% else %}
+                        Chưa phân công
+                    {% endif %}
                 </strong>
             </div>
 
@@ -246,25 +251,27 @@
 
         <div class="billing-cost-row">
             <span>Tiền thuốc</span>
-            <strong>{{ tong_tien_thuoc|floatformat:0 }} VNĐ</strong>
+            <strong>{{ tong_tien_thuoc|vnd }} VNĐ</strong>
         </div>
 
         <div class="billing-cost-row">
             <span>Tiền dịch vụ</span>
-            <strong>{{ tong_tien_dich_vu|floatformat:0 }} VNĐ</strong>
+            <strong>{{ tong_tien_dich_vu|vnd }} VNĐ</strong>
         </div>
 
         <div class="billing-total-box">
             <span>Tổng tiền cần thanh toán</span>
-            <strong>{{ tong_tien|floatformat:0 }} VNĐ</strong>
+            <strong>{{ tong_tien|vnd }} VNĐ</strong>
         </div>
 
         <div class="billing-warning">
             <strong>Lưu ý:</strong>
-            Tổng tiền hóa đơn được lưu tại thời điểm lập.
-            Sau khi tạo, hóa đơn sẽ được lưu trong hệ thống.
-            Đơn giá thuốc hiển thị ở các trang chi tiết có thể
-            thay đổi theo giá hiện tại trong kho.
+            Đơn giá thuốc được ghi nhận tại thời điểm kê đơn và
+            đơn giá dịch vụ được ghi nhận tại thời điểm thêm vào bệnh án.
+            Tổng tiền hóa đơn được cố định tại thời điểm lập hóa đơn.
+            Việc cập nhật giá trong kho sau đó không làm thay đổi
+            chi phí của bệnh án và hóa đơn đã lập.
+            Vui lòng kiểm tra kỹ chi phí trước khi xác nhận.
         </div>
 
     </div>
@@ -276,7 +283,10 @@
             Phương thức thanh toán
         </h2>
 
-        <form method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn lập hóa đơn cho bệnh án này?');">
+        <form
+            method="POST"
+            onsubmit="return confirm('Bạn có chắc chắn muốn lập hóa đơn cho bệnh án này?');"
+        >
             {% csrf_token %}
 
             <label class="billing-method-label">

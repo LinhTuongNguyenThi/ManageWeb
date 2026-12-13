@@ -1,0 +1,391 @@
+
+{% extends "base.html" %}
+
+{% block title %}Lịch sử xuất kho | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-container {
+        max-width: 1250px;
+        margin: 30px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        margin-bottom: 25px;
+    }
+
+    .page-title {
+        color: #333;
+        font-size: 25px;
+        margin-bottom: 8px;
+    }
+
+    .description {
+        color: #777;
+        font-size: 14px;
+    }
+
+    .card {
+        background: white;
+        padding: 22px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,.06);
+        margin-bottom: 22px;
+    }
+
+    .filter-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .form-control {
+        padding: 11px 13px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        min-width: 200px;
+    }
+
+    .btn {
+        display: inline-block;
+        padding: 11px 17px;
+        border: none;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-search {
+        background: #ff6900;
+        color: white;
+    }
+
+    .btn-search:hover {
+        background: #e85f00;
+    }
+
+    .btn-reset {
+        background: #eee;
+        color: #444;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        min-width: 1050px;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #fff3e9;
+        color: #555;
+        padding: 14px 12px;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #eee;
+        color: #444;
+        font-size: 14px;
+    }
+
+    tr:hover td {
+        background: #fffaf6;
+    }
+
+    .reason {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 15px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .reason-prescription {
+        background: #e5f7eb;
+        color: #218838;
+    }
+
+    .reason-damaged {
+        background: #ffe5e5;
+        color: #c62828;
+    }
+
+    .reason-adjustment {
+        background: #fff1d6;
+        color: #a66a00;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #888;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-top: 22px;
+        flex-wrap: wrap;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 8px 13px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .pagination a {
+        background: #fff3e9;
+        color: #e85f00;
+    }
+
+    .pagination .current {
+        background: #ff6900;
+        color: white;
+    }
+
+    @media (max-width: 650px) {
+        .filter-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+    }
+</style>
+
+<div class="inventory-container">
+
+    <!-- TIÊU ĐỀ -->
+
+    <div class="page-header">
+        <h2 class="page-title">Lịch sử xuất kho</h2>
+
+        <p class="description">
+            Theo dõi các lần xuất thuốc khỏi kho và lý do xuất.
+        </p>
+    </div>
+
+
+    <!-- TÌM KIẾM VÀ LỌC -->
+
+    <div class="card">
+
+        <form method="GET" class="filter-form">
+
+            <input
+                type="text"
+                name="q"
+                class="form-control"
+                placeholder="Tìm tên thuốc, số lô, nhân viên..."
+                value="{{ query }}"
+            >
+
+            <select name="ly_do" class="form-control">
+
+                <option value="all"
+                    {% if ly_do == 'all' %}selected{% endif %}>
+                    Tất cả lý do
+                </option>
+
+                <option value="KE_DON"
+                    {% if ly_do == 'KE_DON' %}selected{% endif %}>
+                    Kê đơn
+                </option>
+
+                <option value="HONG_HUY"
+                    {% if ly_do == 'HONG_HUY' %}selected{% endif %}>
+                    Hỏng / Hủy
+                </option>
+
+                <option value="DIEU_CHINH"
+                    {% if ly_do == 'DIEU_CHINH' %}selected{% endif %}>
+                    Điều chỉnh
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn btn-search">
+                Tìm kiếm
+            </button>
+
+            <a href="{% url 'inventory:lich_su_xuat_kho_list' %}"
+               class="btn btn-reset">
+                Làm mới
+            </a>
+
+        </form>
+
+    </div>
+
+
+    <!-- BẢNG LỊCH SỬ -->
+
+    <div class="card">
+
+        <div class="table-responsive">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Ngày xuất</th>
+                        <th>Tên thuốc</th>
+                        <th>Số lô</th>
+                        <th>Số lượng xuất</th>
+                        <th>Lý do xuất</th>
+                        <th>Đơn thuốc</th>
+                        <th>Nhân viên thực hiện</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in lich_su %}
+
+                        <tr>
+
+                            <td>
+                                {{ page_obj.start_index|add:forloop.counter0 }}
+                            </td>
+
+                            <td>
+                                {{ item.ngay_xuat|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ item.lo_thuoc.thuoc.ten_thuoc }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ item.lo_thuoc.so_lo }}
+                            </td>
+
+                            <td>
+                                {{ item.so_luong_xuat }}
+                            </td>
+
+                            <td>
+
+                                {% if item.ly_do_xuat == 'KE_DON' %}
+
+                                    <span class="reason reason-prescription">
+                                        Kê đơn
+                                    </span>
+
+                                {% elif item.ly_do_xuat == 'HONG_HUY' %}
+
+                                    <span class="reason reason-damaged">
+                                        Hỏng / Hủy
+                                    </span>
+
+                                {% elif item.ly_do_xuat == 'DIEU_CHINH' %}
+
+                                    <span class="reason reason-adjustment">
+                                        Điều chỉnh
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                {% if item.don_thuoc %}
+                                    #{{ item.don_thuoc.pk }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ item.profile.user.username }}
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    Chưa có lịch sử xuất kho.
+                                </div>
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PHÂN TRANG -->
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="pagination">
+
+                {% if page_obj.has_previous %}
+
+                    <a href="?page=1&q={{ query|urlencode }}&ly_do={{ ly_do }}">
+                        Đầu
+                    </a>
+
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&ly_do={{ ly_do }}">
+                        Trước
+                    </a>
+
+                {% endif %}
+
+                <span class="current">
+                    {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&ly_do={{ ly_do }}">
+                        Tiếp
+                    </a>
+
+                    <a href="?page={{ page_obj.paginator.num_pages }}&q={{ query|urlencode }}&ly_do={{ ly_do }}">
+                        Cuối
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

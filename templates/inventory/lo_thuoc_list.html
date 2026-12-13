@@ -1,0 +1,420 @@
+
+{% extends "base.html" %}
+
+{% block title %}Quản lý lô thuốc | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-container {
+        max-width: 1250px;
+        margin: 30px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .page-title {
+        color: #333;
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0 0 8px;
+    }
+
+    .page-description {
+        color: #777;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .btn-primary {
+        display: inline-block;
+        background: #ff6900;
+        color: white;
+        padding: 11px 18px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: 0.2s;
+    }
+
+    .btn-primary:hover {
+        background: #e85f00;
+        color: white;
+    }
+
+    .filter-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .filter-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .filter-form input,
+    .filter-form select {
+        padding: 11px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        min-width: 200px;
+    }
+
+    .btn-search {
+        background: #ff6900;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 11px 22px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .btn-reset {
+        display: inline-block;
+        padding: 11px 18px;
+        background: #eee;
+        color: #444;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .table-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        overflow: hidden;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .inventory-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    .inventory-table th {
+        background: #fff3e9;
+        color: #555;
+        padding: 15px 12px;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .inventory-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee;
+        color: #444;
+        font-size: 14px;
+    }
+
+    .inventory-table tr:hover {
+        background: #fffaf6;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-valid {
+        background: #e5f7eb;
+        color: #218838;
+    }
+
+    .status-expiring {
+        background: #fff1d6;
+        color: #a66a00;
+    }
+
+    .status-expired {
+        background: #ffe5e5;
+        color: #c62828;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 45px 15px;
+        color: #888;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 20px;
+        flex-wrap: wrap;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 8px 12px;
+        border-radius: 5px;
+        text-decoration: none;
+        border: 1px solid #ddd;
+        color: #555;
+    }
+
+    .pagination .current {
+        background: #ff6900;
+        color: white;
+        border-color: #ff6900;
+    }
+
+    @media (max-width: 600px) {
+        .page-title {
+            font-size: 22px;
+        }
+
+        .filter-form input,
+        .filter-form select {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="inventory-container">
+
+    <div class="page-header">
+
+        <div>
+            <h2 class="page-title">Quản lý lô thuốc</h2>
+
+            <p class="page-description">
+                Theo dõi số lô, số lượng tồn và hạn sử dụng thuốc.
+            </p>
+        </div>
+
+        {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+            <a href="{% url 'inventory:lo_thuoc_create' %}"
+               class="btn-primary">
+                + Tạo lô thuốc
+            </a>
+        {% endif %}
+
+    </div>
+
+
+    <!-- TÌM KIẾM VÀ LỌC -->
+
+    <div class="filter-card">
+
+        <form method="GET" class="filter-form">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ query }}"
+                placeholder="Nhập tên thuốc hoặc số lô..."
+            >
+
+
+            <select name="status">
+
+                <option value="all"
+                    {% if status == 'all' %}selected{% endif %}>
+                    Tất cả hạn sử dụng
+                </option>
+
+                <option value="valid"
+                    {% if status == 'valid' %}selected{% endif %}>
+                    Còn hạn trên 30 ngày
+                </option>
+
+                <option value="expiring"
+                    {% if status == 'expiring' %}selected{% endif %}>
+                    Sắp hết hạn
+                </option>
+
+                <option value="expired"
+                    {% if status == 'expired' %}selected{% endif %}>
+                    Đã hết hạn
+                </option>
+
+                <option value="out_of_stock"
+                    {% if status == 'out_of_stock' %}selected{% endif %}>
+                    Đã hết hàng
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn-search">
+                Tìm kiếm
+            </button>
+
+            <a href="{% url 'inventory:lo_thuoc_list' %}"
+               class="btn-reset">
+                Đặt lại
+            </a>
+
+        </form>
+
+    </div>
+
+
+    <!-- BẢNG LÔ THUỐC -->
+
+    <div class="table-card">
+
+        <div class="table-responsive">
+
+            <table class="inventory-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên thuốc</th>
+                        <th>Số lô</th>
+                        <th>Ngày sản xuất</th>
+                        <th>Hạn sử dụng</th>
+                        <th>Số lượng tồn</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for lo in lo_thuocs %}
+
+                        <tr>
+
+                            <td>
+                                {{ forloop.counter0|add:page_obj.start_index }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ lo.thuoc.ten_thuoc }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ lo.so_lo }}
+                            </td>
+
+                            <td>
+                                {% if lo.ngay_san_xuat %}
+                                    {{ lo.ngay_san_xuat|date:"d/m/Y" }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ lo.han_su_dung|date:"d/m/Y" }}
+                            </td>
+
+                            <td>
+                                {% if lo.so_luong_con_lai == 0 %}
+                                    <span class="status status-expired">Hết hàng</span>
+                                {% else %}
+                                    <strong>{{ lo.so_luong_con_lai }}</strong>
+                                {% endif %}
+                            </td>
+
+                            <td>
+
+                                {% if lo.han_su_dung < today %}
+                                    <span class="status status-expired">
+                                        Đã hết hạn
+                                    </span>
+
+                                {% elif lo.han_su_dung <= soon_date %}
+                                    <span class="status status-expiring">
+                                        Sắp hết hạn
+                                    </span>
+
+                                {% else %}
+                                    <span class="status status-valid">
+                                        Còn hạn
+                                    </span>
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <h3>Chưa có lô thuốc nào</h3>
+                                    <p>
+                                        Không tìm thấy lô thuốc phù hợp.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PHÂN TRANG -->
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="pagination">
+
+                {% if page_obj.has_previous %}
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page=1">
+                        Đầu
+                    </a>
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.previous_page_number }}">
+                        Trước
+                    </a>
+                {% endif %}
+
+                <span class="current">
+                    {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.next_page_number }}">
+                        Sau
+                    </a>
+
+                    <a href="?q={{ query|urlencode }}&status={{ status }}&page={{ page_obj.paginator.num_pages }}">
+                        Cuối
+                    </a>
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

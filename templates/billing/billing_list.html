@@ -1,6 +1,6 @@
 
 {% extends 'base.html' %}
-
+{% load currency_filters %}
 {% block title %}Quản lý hóa đơn - VetClinic{% endblock %}
 
 {% block content %}
@@ -256,6 +256,7 @@
                         <th>Chủ nuôi</th>
                         <th>Ngày lập</th>
                         <th>Tổng tiền</th>
+                        <th>Phương thức thanh toán</th>
                         <th>Trạng thái</th>
                         <th>Chi tiết</th>
                     </tr>
@@ -280,8 +281,12 @@
 
                         <td>
                             <strong>
-                                {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
+                                {{ hoa_don.tong_tien|vnd }} VNĐ
                             </strong>
+                        </td>
+                        
+                        <td>
+                            {{ hoa_don.get_phuong_thuc_thanh_toan_display }}
                         </td>
 
                         <td>
@@ -312,7 +317,7 @@
 
                     {% empty %}
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <div class="empty-state">
                                 <p>Không tìm thấy hóa đơn phù hợp.</p>
                             </div>

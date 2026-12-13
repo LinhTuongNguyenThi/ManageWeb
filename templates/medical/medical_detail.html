@@ -1,5 +1,6 @@
 
 {% extends 'base.html' %}
+{% load currency_filters %}
 
 {% block title %}Chi tiết bệnh án - VetClinic{% endblock %}
 
@@ -212,8 +213,6 @@
         font-size: 21px;
     }
 
-    /* KHU VỰC HÓA ĐƠN */
-
     .invoice-actions {
         display: flex;
         gap: 10px;
@@ -252,6 +251,17 @@
     .status-cancelled {
         color: #b42318;
         background: #fde8e7;
+    }
+
+    .invoice-warning {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #9a3412;
+        padding: 13px 16px;
+        border-radius: 8px;
+        margin-bottom: 18px;
+        font-size: 14px;
+        line-height: 1.6;
     }
 
     @media (max-width: 650px) {
@@ -342,17 +352,13 @@
     <!-- TRIỆU CHỨNG -->
     <div class="detail-card">
         <div class="card-title">Triệu chứng</div>
-        <div class="medical-text">
-            {{ medical_record.trieu_chung }}
-        </div>
+        <div class="medical-text">{{ medical_record.trieu_chung }}</div>
     </div>
 
     <!-- CHẨN ĐOÁN -->
     <div class="detail-card">
         <div class="card-title">Kết quả chẩn đoán</div>
-        <div class="medical-text">
-            {{ medical_record.chan_doan }}
-        </div>
+        <div class="medical-text">{{ medical_record.chan_doan }}</div>
     </div>
 
     <!-- DANH SÁCH THUỐC -->
@@ -393,7 +399,7 @@
     </div>
 
     <!-- THÊM THUỐC -->
-    {% if can_edit %}
+    {% if can_edit_costs %}
     <div class="detail-card">
         <div class="card-title">Kê thêm thuốc</div>
 
@@ -441,16 +447,9 @@
                     {% for item in medical_record.chi_tiet_dich_vus.all %}
                     <tr>
                         <td>{{ forloop.counter }}</td>
-
-                        <td>
-                            <strong>{{ item.dich_vu.ten_dich_vu }}</strong>
-                        </td>
-
+                        <td><strong>{{ item.dich_vu.ten_dich_vu }}</strong></td>
                         <td>{{ item.so_luong }}</td>
-
-                        <td>
-                            {{ item.don_gia_ap_dung|floatformat:0 }} VNĐ
-                        </td>
+                        <td>{{ item.don_gia_ap_dung|vnd }} VNĐ</td>
                     </tr>
 
                     {% empty %}
@@ -466,7 +465,7 @@
     </div>
 
     <!-- THÊM DỊCH VỤ -->
-    {% if can_edit %}
+    {% if can_edit_costs %}
     <div class="detail-card">
         <div class="card-title">Thêm dịch vụ</div>
 
@@ -498,25 +497,19 @@
         <div class="cost-summary">
             <div class="cost-row">
                 <span>Tổng tiền thuốc</span>
-                <strong>
-                    {{ tong_tien_thuoc|floatformat:0 }} VNĐ
-                </strong>
+                <strong>{{ tong_tien_thuoc|vnd }} VNĐ</strong>
             </div>
 
             <div class="cost-row">
                 <span>Tổng tiền dịch vụ</span>
-                <strong>
-                    {{ tong_tien_dich_vu|floatformat:0 }} VNĐ
-                </strong>
+                <strong>{{ tong_tien_dich_vu|vnd }} VNĐ</strong>
             </div>
 
             <div class="cost-divider"></div>
 
             <div class="cost-row cost-total">
                 <span>Tổng chi phí</span>
-                <strong>
-                    {{ tong_chi_phi|floatformat:0 }} VNĐ
-                </strong>
+                <strong>{{ tong_chi_phi|vnd }} VNĐ</strong>
             </div>
         </div>
 
@@ -532,7 +525,15 @@
 
         <div class="card-title">Hóa đơn thanh toán</div>
 
-        {% if role == 'RECEPTIONIST' %}
+        {% if has_active_invoice %}
+        <div class="invoice-warning">
+            <strong>Bệnh án đã có hóa đơn.</strong>
+            Không thể thêm thuốc hoặc dịch vụ mới cho đến khi hóa đơn
+            hiện tại được hủy.
+        </div>
+        {% endif %}
+
+        {% if role == 'RECEPTIONIST' and not has_active_invoice %}
         <div class="invoice-actions">
             <a href="{% url 'billing:create' medical_record.pk %}" class="btn-submit">
                 + Lập hóa đơn
@@ -563,9 +564,7 @@
                         <td>{{ hoa_don.ngay_lap|date:"d/m/Y H:i" }}</td>
 
                         <td>
-                            <strong>
-                                {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
-                            </strong>
+                            <strong>{{ hoa_don.tong_tien|vnd }} VNĐ</strong>
                         </td>
 
                         <td>

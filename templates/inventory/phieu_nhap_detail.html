@@ -1,0 +1,396 @@
+
+{% extends "base.html" %}
+{% load currency_filters %}
+
+{% block title %}Chi tiết phiếu nhập | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-container {
+        max-width: 1150px;
+        margin: 30px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .page-title {
+        color: #333;
+        font-size: 25px;
+        margin: 0 0 8px;
+    }
+
+    .description {
+        color: #777;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .card {
+        background: white;
+        padding: 22px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,.06);
+        margin-bottom: 22px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .info-item label {
+        display: block;
+        color: #888;
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .info-item strong {
+        color: #333;
+        font-size: 15px;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-draft {
+        background: #fff1d6;
+        color: #a66a00;
+    }
+
+    .status-confirmed {
+        background: #e5f7eb;
+        color: #218838;
+    }
+
+    .status-cancelled {
+        background: #ffe5e5;
+        color: #c62828;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        min-width: 750px;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #fff3e9;
+        color: #555;
+        padding: 13px 12px;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #eee;
+        color: #444;
+        font-size: 14px;
+    }
+
+    .total-row {
+        text-align: right;
+        font-size: 18px;
+        font-weight: 700;
+        color: #e85f00;
+        margin-top: 20px;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .actions form {
+        margin: 0;
+    }
+
+    .btn {
+        display: inline-block;
+        border: none;
+        border-radius: 6px;
+        padding: 11px 18px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: Arial, sans-serif;
+    }
+
+    .btn-back {
+        background: #eee;
+        color: #444;
+    }
+
+    .btn-back:hover {
+        background: #ddd;
+    }
+
+    .btn-confirm {
+        background: #ff6900;
+        color: white;
+    }
+
+    .btn-confirm:hover {
+        background: #e85f00;
+    }
+
+    .btn-cancel {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-cancel:hover {
+        background: #bd2130;
+    }
+
+    .note {
+        color: #666;
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-line;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 25px;
+        color: #888;
+    }
+
+    @media (max-width: 650px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .page-title {
+            font-size: 21px;
+        }
+    }
+</style>
+
+<div class="inventory-container">
+
+    <!-- TIÊU ĐỀ -->
+
+    <div class="page-header">
+        <div>
+            <h2 class="page-title">
+                Chi tiết phiếu nhập #{{ phieu_nhap.pk }}
+            </h2>
+
+            <p class="description">
+                Thông tin thuốc và các lô thuốc trong phiếu nhập.
+            </p>
+        </div>
+    </div>
+
+
+    <!-- THÔNG TIN PHIẾU -->
+
+    <div class="card">
+
+        <div class="info-grid">
+
+            <div class="info-item">
+                <label>Mã phiếu nhập</label>
+                <strong>#{{ phieu_nhap.pk }}</strong>
+            </div>
+
+            <div class="info-item">
+                <label>Ngày lập phiếu</label>
+                <strong>
+                    {{ phieu_nhap.ngay_nhap|date:"d/m/Y H:i" }}
+                </strong>
+            </div>
+
+            <div class="info-item">
+                <label>Nhân viên lập</label>
+                <strong>
+                    {{ phieu_nhap.profile.user.username }}
+                </strong>
+            </div>
+
+            <div class="info-item">
+                <label>Trạng thái</label>
+
+                {% if phieu_nhap.trang_thai == 'NHAP' %}
+                    <span class="status status-draft">
+                        Đang lập
+                    </span>
+
+                {% elif phieu_nhap.trang_thai == 'DA_XAC_NHAN' %}
+                    <span class="status status-confirmed">
+                        Đã xác nhận
+                    </span>
+
+                {% elif phieu_nhap.trang_thai == 'DA_HUY' %}
+                    <span class="status status-cancelled">
+                        Đã hủy
+                    </span>
+                {% endif %}
+            </div>
+
+        </div>
+
+        {% if phieu_nhap.ghi_chu %}
+            <hr>
+
+            <div class="info-item">
+                <label>Ghi chú</label>
+                <div class="note">{{ phieu_nhap.ghi_chu }}</div>
+            </div>
+        {% endif %}
+
+    </div>
+
+
+    <!-- CHI TIẾT THUỐC -->
+
+    <div class="card">
+
+        <h3>Danh sách thuốc nhập</h3>
+
+        <div class="table-responsive">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên thuốc</th>
+                        <th>Số lô</th>
+                        <th>Hạn sử dụng</th>
+                        <th>Số lượng nhập</th>
+                        <th>Đơn giá nhập</th>
+                        <th>Thành tiền</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in chi_tiets %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+
+                            <td>
+                                <strong>
+                                    {{ item.lo_thuoc.thuoc.ten_thuoc }}
+                                </strong>
+                            </td>
+
+                            <td>{{ item.lo_thuoc.so_lo }}</td>
+
+                            <td>
+                                {{ item.lo_thuoc.han_su_dung|date:"d/m/Y" }}
+                            </td>
+
+                            <td>{{ item.so_luong_nhap }}</td>
+
+                            <td>
+                                {{ item.don_gia_nhap|vnd }} VNĐ
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ item.thanh_tien|vnd }} VNĐ
+                                </strong>
+                            </td>
+                        </tr>
+
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    Phiếu nhập chưa có thuốc.
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="total-row">
+            Tổng tiền:
+            {{ phieu_nhap.tong_tien_nhap|vnd }} VNĐ
+        </div>
+
+
+        <!-- NÚT THAO TÁC -->
+
+        <div class="actions">
+
+            <a href="{% url 'inventory:phieu_nhap_list' %}"
+               class="btn btn-back">
+                Quay lại danh sách
+            </a>
+
+            {% if phieu_nhap.trang_thai == 'NHAP' %}
+
+                {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+
+                    <!-- XÁC NHẬN PHIẾU NHẬP -->
+
+                    <form
+                        method="POST"
+                        action="{% url 'inventory:phieu_nhap_confirm' phieu_nhap.pk %}"
+                        onsubmit="return confirm('Bạn có chắc chắn muốn xác nhận phiếu nhập này? Sau khi xác nhận, số lượng tồn kho sẽ được cập nhật.');"
+                    >
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-confirm">
+                            Xác nhận phiếu nhập
+                        </button>
+                    </form>
+
+
+                    <!-- HỦY PHIẾU NHẬP -->
+
+                    <form
+                        method="POST"
+                        action="{% url 'inventory:phieu_nhap_cancel' phieu_nhap.pk %}"
+                        onsubmit="return confirm('Bạn có chắc chắn muốn hủy phiếu nhập này không?');"
+                    >
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-cancel">
+                            Hủy phiếu nhập
+                        </button>
+                    </form>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

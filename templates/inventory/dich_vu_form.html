@@ -1,0 +1,145 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if form.instance.pk %}Chỉnh sửa dịch vụ{% else %}Thêm dịch vụ{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+    .form-container {
+        max-width: 750px;
+        margin: 35px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,.08);
+        font-family: Arial, sans-serif;
+    }
+
+    .form-container h2 {
+        margin-top: 0;
+        margin-bottom: 25px;
+        color: #333;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #444;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+    }
+
+    .form-group textarea {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .btn-orange {
+        background: #ff6900;
+        color: white;
+        padding: 11px 20px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .btn-orange:hover {
+        background: #e65e00;
+    }
+
+    .btn-cancel {
+        background: #eee;
+        color: #444;
+        padding: 11px 20px;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .error-message {
+        color: #dc3545;
+        font-size: 14px;
+        margin-top: 6px;
+    }
+
+    .non-field-errors {
+        color: #dc3545;
+        margin-bottom: 15px;
+    }
+</style>
+
+<div class="form-container">
+
+    <h2>
+        {% if form.instance.pk %}
+            Chỉnh sửa dịch vụ
+        {% else %}
+            Thêm dịch vụ mới
+        {% endif %}
+    </h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="non-field-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+            <div class="form-group">
+
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                    {% if field.field.required %}<span style="color:red">*</span>{% endif %}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <div class="error-message">{{ error }}</div>
+                {% endfor %}
+
+            </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="btn-orange">
+                {% if form.instance.pk %}Lưu thay đổi{% else %}Thêm dịch vụ{% endif %}
+            </button>
+
+            <a href="{% url 'inventory:dich_vu_list' %}" class="btn-cancel">
+                Quay lại
+            </a>
+        </div>
+
+    </form>
+</div>
+{% endblock %}

@@ -1,6 +1,5 @@
 
 from django import forms
-from django.utils import timezone
 
 from .models import BenhAn, DonThuoc, ChiTietDichVu
 from inventory.models import Thuoc, DichVu
@@ -39,7 +38,9 @@ class BenhAnForm(forms.ModelForm):
         }
 
 
+
 class DonThuocForm(forms.ModelForm):
+
     class Meta:
         model = DonThuoc
         fields = [
@@ -74,22 +75,18 @@ class DonThuocForm(forms.ModelForm):
 
         self.fields['thuoc'].queryset = Thuoc.objects.filter(
             so_luong_ton__gt=0,
-            han_su_dung__gte=timezone.localdate(),
         ).order_by('ten_thuoc')
 
-    def clean_so_luong(self):
-        so_luong = self.cleaned_data['so_luong']
-        thuoc = self.cleaned_data.get('thuoc')
+        self.fields['thuoc'].label_from_instance = (
+            lambda obj: obj.ten_thuoc
+        )
 
-        if so_luong < 1:
+    def clean_so_luong(self):
+        so_luong = self.cleaned_data.get('so_luong')
+
+        if so_luong is None or so_luong < 1:
             raise forms.ValidationError(
                 'Số lượng thuốc phải lớn hơn 0.'
-            )
-
-        if thuoc and so_luong > thuoc.so_luong_ton:
-            raise forms.ValidationError(
-                f'Kho chỉ còn {thuoc.so_luong_ton} '
-                f'{thuoc.don_vi_tinh}.'
             )
 
         return so_luong

@@ -1,5 +1,6 @@
 
 {% extends 'base.html' %}
+{% load tz %}
 
 {% block title %}Chi tiết lịch hẹn - VetClinic{% endblock %}
 
@@ -254,7 +255,7 @@
                 Quay lại danh sách
             </a>
 
-            {% if appointment.trang_thai == 'CHO_XAC_NHAN' and role in 'ADMIN,RECEPTIONIST,CUSTOMER' %}
+            {% if appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'ADMIN' or appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'RECEPTIONIST' or appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'CUSTOMER' and appointment.thu_cung.chu_nuoi.profile.user_id == request.user.id %}
                 <form method="POST"
                     action="{% url 'appointments:cancel' appointment.pk %}"
                     onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">

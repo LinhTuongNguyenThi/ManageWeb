@@ -1,0 +1,329 @@
+
+{% extends "base.html" %}
+{% load currency_filters %}
+{% block title %}Quản lý thuốc | VetClinic{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-container {
+        max-width: 1200px;
+        margin: 35px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 26px;
+        color: #333;
+        margin: 0 0 8px;
+    }
+
+    .page-description {
+        color: #777;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .btn-add {
+        background: #ff6900;
+        color: white;
+        padding: 12px 18px;
+        border-radius: 7px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .btn-add:hover {
+        background: #e85f00;
+    }
+
+    .search-card,
+    .table-card {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        margin-bottom: 22px;
+    }
+
+    .search-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .search-form input {
+        flex: 1;
+        min-width: 220px;
+        padding: 11px 13px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    .btn-search {
+        background: #ff6900;
+        color: white;
+        border: none;
+        padding: 11px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .btn-reset {
+        background: #eee;
+        color: #444;
+        padding: 11px 18px;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 700px;
+    }
+
+    th {
+        background: #fff4e9;
+        color: #9b4c13;
+        text-align: left;
+        padding: 14px 12px;
+        font-size: 13px;
+    }
+
+    td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee;
+        color: #444;
+        font-size: 14px;
+    }
+
+    tr:hover td {
+        background: #fffaf6;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 15px;
+        color: #888;
+    }
+
+    .empty-state p {
+        margin-bottom: 18px;
+    }
+
+    .price {
+        font-weight: 600;
+        color: #e66b16;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 22px;
+    }
+
+    .pagination a {
+        color: #ff6900;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .pagination span {
+        color: #666;
+        font-size: 14px;
+    }
+</style>
+
+<div class="inventory-container">
+
+    <div class="page-header">
+
+        <div>
+            <h2 class="page-title">Quản lý thuốc</h2>
+
+            <p class="page-description">
+                Quản lý danh mục thuốc sử dụng tại phòng khám.
+            </p>
+        </div>
+
+        {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+            <a href="{% url 'inventory:thuoc_create' %}"
+               class="btn-add">
+                + Thêm thuốc mới
+            </a>
+        {% endif %}
+
+    </div>
+
+
+    <!-- TÌM KIẾM -->
+
+    <div class="search-card">
+
+        <form method="GET" class="search-form">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ query }}"
+                placeholder="Tìm theo tên thuốc hoặc đơn vị tính..."
+            >
+
+            <button type="submit" class="btn-search">
+                Tìm kiếm
+            </button>
+
+            <a href="{% url 'inventory:thuoc_list' %}"
+               class="btn-reset">
+                Làm mới
+            </a>
+
+        </form>
+
+    </div>
+
+
+    <!-- DANH SÁCH THUỐC -->
+
+    <div class="table-card">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên thuốc</th>
+                        <th>Đơn vị tính</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng tồn</th>
+                        <th>Hạn sử dụng</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for thuoc in thuocs %}
+
+                        <tr>
+
+                            <td>
+                                {{ forloop.counter0|add:page_obj.start_index }}
+                            </td>
+
+                            <td>
+                                <strong>{{ thuoc.ten_thuoc }}</strong>
+                            </td>
+
+                            <td>{{ thuoc.don_vi_tinh }}</td>
+
+                            <td class="price">
+                                {{ thuoc.don_gia|vnd }} VNĐ
+                            </td>
+
+                            <td>
+                                {{ thuoc.so_luong_ton }}
+                            </td>
+
+                            <td>
+                                {% if thuoc.han_su_dung %}
+                                    {{ thuoc.han_su_dung|date:"d/m/Y" }}
+                                {% else %}
+                                    Chưa cập nhật
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+                                    <a href="{% url 'inventory:thuoc_edit' thuoc.pk %}">
+                                        Chỉnh sửa
+                                    </a>
+                                {% else %}
+                                    <span>Không có quyền sửa</span>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+
+                                    <p>
+                                        Chưa có thuốc nào trong danh mục.
+                                    </p>
+
+                                    {% if request.user.is_superuser or request.user.profile.role == 'ADMIN' or request.user.profile.role == 'RECEPTIONIST' %}
+                                        <a href="{% url 'inventory:thuoc_create' %}"
+                                           class="btn-add">
+                                            Thêm thuốc đầu tiên
+                                        </a>
+                                    {% endif %}
+
+                                </div>
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PHÂN TRANG -->
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="pagination">
+
+                {% if page_obj.has_previous %}
+                    <a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">
+                        Trang trước
+                    </a>
+                {% endif %}
+
+                <span>
+                    Trang {{ page_obj.number }}
+                    / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">
+                        Trang sau
+                    </a>
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

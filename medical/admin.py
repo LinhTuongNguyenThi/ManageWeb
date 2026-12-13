@@ -36,11 +36,21 @@ class BenhAnAdmin(admin.ModelAdmin):
 
 @admin.register(DonThuoc)
 class DonThuocAdmin(admin.ModelAdmin):
+
     list_display = (
         'ma_don_thuoc',
         'benh_an',
         'thuoc',
         'so_luong',
+    )
+
+    search_fields = (
+        'thuoc__ten_thuoc',
+        'benh_an__ma_benh_an',
+    )
+
+    list_filter = (
+        'thuoc',
     )
 
 

@@ -1,5 +1,6 @@
 
 {% extends 'base.html' %}
+{% load currency_filters %}
 
 {% block title %}Chi tiết hóa đơn - VetClinic{% endblock %}
 
@@ -10,6 +11,7 @@
         max-width: 1050px;
         margin: 35px auto;
         padding: 0 20px;
+        font-family: Arial, sans-serif;
     }
 
     .invoice-header {
@@ -118,7 +120,7 @@
     }
 
     .invoice-total {
-        max-width: 480px;
+        max-width: 500px;
         margin-left: auto;
     }
 
@@ -129,6 +131,10 @@
         padding: 12px 0;
         color: #555;
         border-bottom: 1px solid #eee;
+    }
+
+    .invoice-total-row strong {
+        text-align: right;
     }
 
     .invoice-total-row.final {
@@ -164,12 +170,31 @@
     .invoice-actions {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         gap: 12px;
         margin-top: 25px;
     }
 
     .invoice-actions form {
         margin: 0;
+    }
+
+    .payment-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        margin-bottom: 5px !important;
+    }
+
+    .payment-form select {
+        min-width: 190px;
+        padding: 11px 12px;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+        font-size: 14px;
+        background: white;
     }
 
     .btn-orange,
@@ -217,16 +242,6 @@
         background: #ddd;
     }
 
-    .invoice-link {
-        color: #ff6900;
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    .invoice-link:hover {
-        text-decoration: underline;
-    }
-
     .empty-row {
         text-align: center !important;
         color: #888 !important;
@@ -248,6 +263,16 @@
 
         .invoice-total {
             max-width: 100%;
+        }
+
+        .payment-form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .payment-form select,
+        .payment-form button {
+            width: 100%;
         }
     }
 
@@ -275,7 +300,6 @@
         }
 
         .invoice-actions,
-        .invoice-header button,
         .no-print {
             display: none !important;
         }
@@ -454,7 +478,7 @@
                         <th>STT</th>
                         <th>Tên thuốc</th>
                         <th>Số lượng</th>
-                        <th>Đơn giá</th>
+                        <th>Đơn giá kê đơn</th>
                         <th class="money">Thành tiền</th>
                     </tr>
                 </thead>
@@ -472,18 +496,18 @@
                         </td>
 
                         <td>
-                            {{ item.don_gia|floatformat:0 }} VNĐ
+                            {{ item.don_gia|vnd }} VNĐ
                         </td>
 
                         <td class="money">
-                            {{ item.thanh_tien|floatformat:0 }} VNĐ
+                            {{ item.thanh_tien|vnd }} VNĐ
                         </td>
                     </tr>
 
                     {% empty %}
                     <tr>
                         <td colspan="5" class="empty-row">
-                            Bệnh án chưa có thuốc.
+                            Hóa đơn không có chi tiết thuốc.
                         </td>
                     </tr>
                     {% endfor %}
@@ -529,18 +553,18 @@
                         <td>{{ item.so_luong }}</td>
 
                         <td>
-                            {{ item.don_gia|floatformat:0 }} VNĐ
+                            {{ item.don_gia|vnd }} VNĐ
                         </td>
 
                         <td class="money">
-                            {{ item.thanh_tien|floatformat:0 }} VNĐ
+                            {{ item.thanh_tien|vnd }} VNĐ
                         </td>
                     </tr>
 
                     {% empty %}
                     <tr>
                         <td colspan="5" class="empty-row">
-                            Bệnh án chưa có dịch vụ.
+                            Hóa đơn không có chi tiết dịch vụ.
                         </td>
                     </tr>
                     {% endfor %}
@@ -564,10 +588,10 @@
         <div class="invoice-total">
 
             <div class="invoice-total-row">
-                <span>Tổng tiền thuốc hiện tại</span>
+                <span>Tổng tiền thuốc theo giá kê đơn</span>
 
                 <strong>
-                    {{ tong_tien_thuoc|floatformat:0 }} VNĐ
+                    {{ tong_tien_thuoc|vnd }} VNĐ
                 </strong>
             </div>
 
@@ -575,32 +599,34 @@
                 <span>Tổng tiền dịch vụ</span>
 
                 <strong>
-                    {{ tong_tien_dich_vu|floatformat:0 }} VNĐ
+                    {{ tong_tien_dich_vu|vnd }} VNĐ
                 </strong>
             </div>
 
             <div class="invoice-total-row">
-                <span>Tổng chi phí hiện tại</span>
+                <span>Tổng cộng các chi tiết hóa đơn</span>
 
                 <strong>
-                    {{ tong_chi_phi_hien_tai|floatformat:0 }} VNĐ
+                    {{ tong_chi_phi_hien_tai|vnd }} VNĐ
                 </strong>
             </div>
 
             <div class="invoice-total-row final">
-                <span>Tổng tiền hóa đơn</span>
+                <span>Tổng tiền hóa đơn đã lập</span>
 
                 <strong>
-                    {{ hoa_don.tong_tien|floatformat:0 }} VNĐ
+                    {{ tong_tien_da_luu|vnd }} VNĐ
                 </strong>
             </div>
 
         </div>
 
         <p class="invoice-note" style="margin-top: 18px;">
-            Tổng tiền hóa đơn là số tiền được ghi nhận tại thời điểm lập hóa đơn.
-            Giá thuốc hiện tại có thể thay đổi theo dữ liệu trong kho.
-            Việc thay đổi giá thuốc không làm thay đổi tổng tiền của hóa đơn đã lập.
+            Thông tin tên thuốc, tên dịch vụ, đơn vị tính, số lượng
+            và đơn giá được lưu cố định tại thời điểm lập hóa đơn.
+            Việc cập nhật danh mục thuốc hoặc dịch vụ không làm thay đổi
+            nội dung các hóa đơn đã lập.
+            Tổng tiền hóa đơn được ghi nhận cố định và không tự động thay đổi.
         </p>
 
 
@@ -612,9 +638,26 @@
                 <form
                     method="POST"
                     action="{% url 'billing:payment' hoa_don.pk %}"
+                    class="payment-form"
                     onsubmit="return confirm('Xác nhận hóa đơn đã được thanh toán?');"
                 >
                     {% csrf_token %}
+
+                    <select
+                        name="phuong_thuc_thanh_toan"
+                        required
+                    >
+                        {% for value, label in phuong_thuc_choices %}
+                            <option
+                                value="{{ value }}"
+                                {% if hoa_don.phuong_thuc_thanh_toan == value %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
 
                     <button type="submit" class="btn-green">
                         Xác nhận thanh toán

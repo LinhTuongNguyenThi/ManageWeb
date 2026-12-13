@@ -1,3 +1,4 @@
+
 from django.db import models
 from appointments.models import LichHen
 from inventory.models import Thuoc, DichVu
@@ -61,6 +62,13 @@ class DonThuoc(models.Model):
 
     so_luong = models.PositiveIntegerField(
         db_column='SoLuong'
+    )
+
+    # Lưu đơn giá thuốc tại thời điểm kê đơn.
+    don_gia_ap_dung = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        db_column='DonGiaApDung'
     )
 
     huong_dan_su_dung = models.TextField(

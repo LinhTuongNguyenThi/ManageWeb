@@ -2,6 +2,7 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,34 @@
     <title>{% block title %}VetClinic - Phòng khám thú y{% endblock %}</title>
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
+
+    <style>
+        .back-home-wrapper {
+            max-width: 1200px;
+            margin: 20px auto 0;
+            padding: 0 20px;
+        }
+
+        .back-home-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #fff;
+            color: #ff6900;
+            border: 1px solid #ff6900;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .back-home-button:hover {
+            background: #ff6900;
+            color: #fff;
+        }
+    </style>
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -24,75 +53,9 @@
 
         <nav class="nav">
 
-            <a href="{% url 'home' %}">Trang chủ</a>
-
-            {% if user.is_authenticated %}
-
-                <a href="{% url 'dashboard' %}">
-                    Dashboard
-                </a>
-
-                {% if user.is_superuser or user.profile.role == 'ADMIN' %}
-
-                    <a href="{% url 'accounts:user_list' %}">
-                        Tài khoản
-                    </a>
-
-                    <a href="{% url 'appointments:list' %}">
-                        Lịch hẹn
-                    </a>
-
-                    <a href="{% url 'medical:list' %}">
-                        Bệnh án
-                    </a>
-
-                    <a href="{% url 'pets:pet_list' %}">
-                        Thú cưng
-                    </a>
-
-                    <a href="{% url 'archive:list' %}">
-                        Lưu trữ
-                    </a>
-
-                {% elif user.profile.role == 'RECEPTIONIST' %}
-
-                    <a href="{% url 'appointments:list' %}">
-                        Lịch hẹn
-                    </a>
-
-                    <a href="{% url 'pets:pet_list' %}">
-                        Thú cưng
-                    </a>
-
-                {% elif user.profile.role == 'DOCTOR' %}
-
-                    <a href="{% url 'appointments:list' %}">
-                        Lịch khám
-                    </a>
-
-                    <a href="{% url 'medical:list' %}">
-                        Bệnh án
-                    </a>
-
-                {% elif user.profile.role == 'CUSTOMER' %}
-
-                    <a href="{% url 'pets:owner_profile' %}">
-                        Hồ sơ của tôi
-                    </a>
-
-                    <a href="{% url 'pets:pet_list' %}">
-                        Thú cưng
-                    </a>
-
-                    <a href="{% url 'appointments:list' %}">
-                        Lịch hẹn
-                    </a>
-
-                {% endif %}
-
-            {% endif %}
-
-            <a href="{% url 'home' %}#services">Dịch vụ</a>
+            <a href="{% url 'home' %}">
+                Trang chủ
+            </a>
 
             {% if user.is_authenticated %}
 
@@ -126,6 +89,15 @@
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
+
+        <!-- NÚT QUAY LẠI TRANG CHỦ CHO CÁC TRANG QUẢN LÝ KHO -->
+        {% if request.resolver_match.app_name == 'inventory' %}
+            <div class="back-home-wrapper">
+                <a href="{% url 'home' %}" class="back-home-button">
+                    ← Quay lại trang chủ
+                </a>
+            </div>
+        {% endif %}
 
         {% include 'partials/messages.html' %}
 
