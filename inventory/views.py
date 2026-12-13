@@ -1,3 +1,6 @@
+
+import logging
+
 from datetime import timedelta
 from functools import wraps
 from decimal import Decimal
@@ -29,8 +32,12 @@ from .forms import (
     LoThuocForm,
 )
 
+
+logger = logging.getLogger(__name__)
+
+
 # =====================================================
-# KIỂM TRA QUYỀN
+# 1. KIỂM TRA QUYỀN
 # =====================================================
 
 def _get_role(user):
@@ -43,12 +50,16 @@ def _get_role(user):
 
     except (AttributeError, ObjectDoesNotExist):
         return None
-    
+
+
 def _get_profile(user):
+
     try:
         return user.profile
+
     except (AttributeError, ObjectDoesNotExist):
         return None
+
 
 def roles_required(*allowed_roles):
 
@@ -78,7 +89,7 @@ staff_can_view_inventory = roles_required(
 )
 
 
-# Nhân viên được quản lý danh mục
+# Nhân viên được quản lý danh mục và nhập kho
 staff_can_manage_catalog = roles_required(
     'ADMIN',
     'RECEPTIONIST',
@@ -86,7 +97,7 @@ staff_can_manage_catalog = roles_required(
 
 
 # =====================================================
-# TRANG TỔNG QUAN KHO
+# 2. TRANG TỔNG QUAN KHO
 # =====================================================
 
 @staff_can_view_inventory
@@ -103,24 +114,31 @@ def inventory_dashboard_view(request):
 
         'tong_so_dich_vu': dich_vus.count(),
 
+        # Thuốc còn hàng nhưng tồn không quá 10
         'thuoc_sap_het': thuocs.filter(
+            so_luong_ton__gt=0,
             so_luong_ton__lte=10
         ).count(),
 
-        # Số lô thuốc đã hết hạn còn tồn
-        'thuoc_het_han': lo_thuocs.filter(
-            han_su_dung__lt=today,
-            so_luong_con_lai__gt=0,
+        # Thuốc đã hết hàng
+        'thuoc_het_hang': thuocs.filter(
+            so_luong_ton=0
         ).count(),
 
-        # Số lô thuốc sắp hết hạn trong 30 ngày
+        # Lô thuốc hết hạn nhưng vẫn còn tồn
+        'thuoc_het_han': lo_thuocs.filter(
+            han_su_dung__lt=today,
+            so_luong_con_lai__gt=0
+        ).count(),
+
+        # Lô thuốc sắp hết hạn trong 30 ngày
         'thuoc_sap_het_han': lo_thuocs.filter(
             han_su_dung__gte=today,
             han_su_dung__lte=today + timedelta(days=30),
-            so_luong_con_lai__gt=0,
+            so_luong_con_lai__gt=0
         ).count(),
 
-        # Số phiếu nhập đang chờ xác nhận
+        # Phiếu nhập đang chờ xác nhận
         'phieu_nhap_cho_xac_nhan': PhieuNhap.objects.filter(
             trang_thai='NHAP'
         ).count(),
@@ -134,12 +152,7 @@ def inventory_dashboard_view(request):
 
 
 # =====================================================
-# DANH SÁCH THUỐC
-# =====================================================
-
-
-# =====================================================
-# DANH SÁCH THUỐC
+# 3. DANH SÁCH THUỐC
 # =====================================================
 
 @staff_can_view_inventory
@@ -176,9 +189,8 @@ def thuoc_list_view(request):
     )
 
 
-
 # =====================================================
-# THÊM THUỐC
+# 4. THÊM THUỐC
 # =====================================================
 
 @staff_can_manage_catalog
@@ -214,7 +226,7 @@ def thuoc_create_view(request):
 
 
 # =====================================================
-# CHỈNH SỬA THUỐC
+# 5. CHỈNH SỬA THUỐC
 # =====================================================
 
 @staff_can_manage_catalog
@@ -259,12 +271,7 @@ def thuoc_edit_view(request, pk):
 
 
 # =====================================================
-# DANH SÁCH DỊCH VỤ
-# =====================================================
-
-
-# =====================================================
-# DANH SÁCH DỊCH VỤ
+# 6. DANH SÁCH DỊCH VỤ
 # =====================================================
 
 @staff_can_view_inventory
@@ -302,9 +309,8 @@ def dich_vu_list_view(request):
     )
 
 
-
 # =====================================================
-# THÊM DỊCH VỤ
+# 7. THÊM DỊCH VỤ
 # =====================================================
 
 @staff_can_manage_catalog
@@ -340,7 +346,7 @@ def dich_vu_create_view(request):
 
 
 # =====================================================
-# CHỈNH SỬA DỊCH VỤ
+# 8. CHỈNH SỬA DỊCH VỤ
 # =====================================================
 
 @staff_can_manage_catalog
@@ -384,12 +390,9 @@ def dich_vu_edit_view(request, pk):
     )
 
 
-
 # =====================================================
-# DANH SÁCH LÔ THUỐC
+# 9. DANH SÁCH LÔ THUỐC
 # =====================================================
-
-
 
 @staff_can_view_inventory
 def lo_thuoc_list_view(request):
@@ -407,23 +410,21 @@ def lo_thuoc_list_view(request):
         'thuoc__ten_thuoc'
     )
 
-    # Tìm kiếm theo tên thuốc hoặc số lô
     if query:
         lo_thuocs = lo_thuocs.filter(
             Q(thuoc__ten_thuoc__icontains=query)
             | Q(so_lo__icontains=query)
         )
 
-    # Lọc theo trạng thái
     if status == 'valid':
-        # Còn hạn trên 30 ngày và vẫn còn hàng
+
         lo_thuocs = lo_thuocs.filter(
             han_su_dung__gt=soon_date,
             so_luong_con_lai__gt=0
         )
 
     elif status == 'expiring':
-        # Sắp hết hạn trong vòng 30 ngày và vẫn còn hàng
+
         lo_thuocs = lo_thuocs.filter(
             han_su_dung__gte=today,
             han_su_dung__lte=soon_date,
@@ -431,14 +432,14 @@ def lo_thuoc_list_view(request):
         )
 
     elif status == 'expired':
-        # Đã hết hạn và vẫn còn hàng tồn
+
         lo_thuocs = lo_thuocs.filter(
             han_su_dung__lt=today,
             so_luong_con_lai__gt=0
         )
 
     elif status == 'out_of_stock':
-        # Đã hết hàng
+
         lo_thuocs = lo_thuocs.filter(
             so_luong_con_lai=0
         )
@@ -466,7 +467,7 @@ def lo_thuoc_list_view(request):
 
 
 # =====================================================
-# TẠO LÔ THUỐC
+# 10. TẠO LÔ THUỐC
 # =====================================================
 
 @staff_can_manage_catalog
@@ -495,7 +496,6 @@ def lo_thuoc_create_view(request):
             return redirect('inventory:lo_thuoc_list')
 
     else:
-
         form = LoThuocForm()
 
     return render(
@@ -509,9 +509,8 @@ def lo_thuoc_create_view(request):
     )
 
 
-
 # =====================================================
-# TẠO PHIẾU NHẬP KHO
+# 11. TẠO PHIẾU NHẬP KHO
 # =====================================================
 
 @staff_can_manage_catalog
@@ -519,13 +518,14 @@ def phieu_nhap_create_view(request):
 
     profile = _get_profile(request.user)
 
-    # Phiếu nhập bắt buộc phải có người lập.
     if profile is None:
+
         messages.error(
             request,
             'Tài khoản chưa có hồ sơ nhân viên. '
             'Không thể tạo phiếu nhập.'
         )
+
         return redirect('inventory:inventory_dashboard')
 
     if request.method == 'POST':
@@ -549,6 +549,7 @@ def phieu_nhap_create_view(request):
         if form_valid and formset_valid:
 
             try:
+
                 with transaction.atomic():
 
                     phieu_nhap = form.save(commit=False)
@@ -569,6 +570,7 @@ def phieu_nhap_create_view(request):
                     )
 
                     phieu_nhap.tong_tien_nhap = tong_tien
+
                     phieu_nhap.save(
                         update_fields=['tong_tien_nhap']
                     )
@@ -581,6 +583,11 @@ def phieu_nhap_create_view(request):
                 return redirect('inventory:phieu_nhap_list')
 
             except Exception:
+
+                logger.exception(
+                    'Lỗi khi tạo phiếu nhập kho.'
+                )
+
                 messages.error(
                     request,
                     'Có lỗi xảy ra khi lưu phiếu nhập kho. '
@@ -614,7 +621,7 @@ def phieu_nhap_create_view(request):
 
 
 # =====================================================
-# DANH SÁCH PHIẾU NHẬP KHO
+# 12. DANH SÁCH PHIẾU NHẬP KHO
 # =====================================================
 
 @staff_can_view_inventory
@@ -628,22 +635,25 @@ def phieu_nhap_list_view(request):
         'profile__user'
     ).all().order_by('-ngay_nhap')
 
-    # Tìm kiếm theo mã phiếu hoặc tên nhân viên
     if query:
+
         if query.isdigit():
+
             phieu_nhaps = phieu_nhaps.filter(
                 Q(pk=int(query))
                 | Q(profile__user__username__icontains=query)
             )
+
         else:
+
             phieu_nhaps = phieu_nhaps.filter(
                 Q(profile__user__username__icontains=query)
                 | Q(profile__user__first_name__icontains=query)
                 | Q(profile__user__last_name__icontains=query)
             )
 
-    # Lọc theo trạng thái
     if status in ['NHAP', 'DA_XAC_NHAN', 'DA_HUY']:
+
         phieu_nhaps = phieu_nhaps.filter(
             trang_thai=status
         )
@@ -669,7 +679,7 @@ def phieu_nhap_list_view(request):
 
 
 # =====================================================
-# CHI TIẾT PHIẾU NHẬP KHO
+# 13. CHI TIẾT PHIẾU NHẬP KHO
 # =====================================================
 
 @staff_can_view_inventory
@@ -698,9 +708,8 @@ def phieu_nhap_detail_view(request, pk):
     )
 
 
-
 # =====================================================
-# XÁC NHẬN PHIẾU NHẬP KHO
+# 14. XÁC NHẬN PHIẾU NHẬP KHO
 # =====================================================
 
 @staff_can_manage_catalog
@@ -717,18 +726,21 @@ def phieu_nhap_confirm_view(request, pk):
             )
 
             if phieu_nhap.trang_thai != 'NHAP':
+
                 raise ValueError(
                     'Phiếu nhập không còn ở trạng thái đang lập.'
                 )
 
-            # 2. Khóa và lấy các dòng chi tiết.
+            # 2. Khóa các dòng chi tiết.
             chi_tiets = list(
                 ChiTietPhieuNhap.objects.select_for_update()
                 .filter(phieu_nhap=phieu_nhap)
+                .select_related('lo_thuoc')
                 .order_by('lo_thuoc_id')
             )
 
             if not chi_tiets:
+
                 raise ValueError(
                     'Phiếu nhập chưa có thuốc. Không thể xác nhận.'
                 )
@@ -739,21 +751,24 @@ def phieu_nhap_confirm_view(request, pk):
             for chi_tiet in chi_tiets:
 
                 if chi_tiet.so_luong_nhap <= 0:
+
                     raise ValueError(
                         'Số lượng nhập phải lớn hơn 0.'
                     )
 
                 if chi_tiet.don_gia_nhap < 0:
+
                     raise ValueError(
                         'Đơn giá nhập không được âm.'
                     )
 
-            # 4. Khóa các thuốc theo thứ tự ID.
+            # 4. Lấy ID các thuốc.
             thuoc_ids = sorted({
                 chi_tiet.lo_thuoc.thuoc_id
                 for chi_tiet in chi_tiets
             })
 
+            # 5. Khóa thuốc.
             thuocs = list(
                 Thuoc.objects.select_for_update()
                 .filter(pk__in=thuoc_ids)
@@ -766,11 +781,12 @@ def phieu_nhap_confirm_view(request, pk):
             }
 
             if len(thuoc_map) != len(thuoc_ids):
+
                 raise ValueError(
                     'Không tìm thấy một hoặc nhiều thuốc trong phiếu nhập.'
                 )
 
-            # 5. Khóa các lô thuốc theo thứ tự ID.
+            # 6. Khóa lô thuốc.
             lo_ids = sorted({
                 chi_tiet.lo_thuoc_id
                 for chi_tiet in chi_tiets
@@ -788,54 +804,67 @@ def phieu_nhap_confirm_view(request, pk):
             }
 
             if len(lo_map) != len(lo_ids):
+
                 raise ValueError(
                     'Không tìm thấy một hoặc nhiều lô thuốc.'
                 )
 
-            # 6. Kiểm tra hạn sử dụng trước khi cập nhật.
+            # 7. Kiểm tra lô thuốc và liên kết.
             for chi_tiet in chi_tiets:
 
-                lo_thuoc = lo_map[chi_tiet.lo_thuoc_id]
+                lo_thuoc = lo_map.get(
+                    chi_tiet.lo_thuoc_id
+                )
+
+                if lo_thuoc is None:
+
+                    raise ValueError(
+                        'Không tìm thấy lô thuốc trong phiếu nhập.'
+                    )
+
+                if lo_thuoc.thuoc_id not in thuoc_map:
+
+                    raise ValueError(
+                        'Không tìm thấy thuốc tương ứng với lô thuốc.'
+                    )
 
                 if lo_thuoc.han_su_dung < today:
+
                     raise ValueError(
                         f'Lô thuốc {lo_thuoc.so_lo} đã hết hạn. '
                         'Không thể xác nhận phiếu nhập.'
                     )
 
-                if lo_thuoc.thuoc_id not in thuoc_map:
-                    raise ValueError(
-                        'Không tìm thấy thuốc tương ứng với lô thuốc.'
-                    )
-
-            # 7. Cập nhật tồn kho.
+            # 8. Cập nhật tồn kho.
             tong_tien = Decimal('0.00')
 
             for chi_tiet in chi_tiets:
 
                 lo_thuoc = lo_map[chi_tiet.lo_thuoc_id]
-                thuoc = thuoc_map[lo_thuoc.thuoc_id]
+
+                thuoc = thuoc_map[
+                    lo_thuoc.thuoc_id
+                ]
 
                 so_luong = chi_tiet.so_luong_nhap
 
-                # Tăng tồn kho theo lô.
+                # Cộng tồn kho theo lô.
                 lo_thuoc.so_luong_con_lai += so_luong
 
                 lo_thuoc.save(
                     update_fields=['so_luong_con_lai']
                 )
 
-                # Tăng tổng tồn kho thuốc.
+                # Cộng tổng tồn kho thuốc.
                 thuoc.so_luong_ton += so_luong
 
                 thuoc.save(
                     update_fields=['so_luong_ton']
                 )
 
-                # Cộng tiền nhập.
                 tong_tien += chi_tiet.thanh_tien
 
-            # 8. Hoàn tất phiếu nhập.
+            # 9. Hoàn tất phiếu nhập.
             phieu_nhap.tong_tien_nhap = tong_tien
             phieu_nhap.trang_thai = 'DA_XAC_NHAN'
 
@@ -880,7 +909,7 @@ def phieu_nhap_confirm_view(request, pk):
 
 
 # =====================================================
-# HỦY PHIẾU NHẬP KHO
+# 15. HỦY PHIẾU NHẬP KHO
 # =====================================================
 
 @staff_can_manage_catalog
@@ -891,18 +920,16 @@ def phieu_nhap_cancel_view(request, pk):
 
         with transaction.atomic():
 
-            # Khóa phiếu nhập
             phieu_nhap = PhieuNhap.objects.select_for_update().get(
                 pk=pk
             )
 
-            # Chỉ được hủy phiếu đang lập
             if phieu_nhap.trang_thai != 'NHAP':
+
                 raise ValueError(
                     'Chỉ được hủy phiếu nhập đang ở trạng thái lập.'
                 )
 
-            # Chuyển trạng thái sang đã hủy
             phieu_nhap.trang_thai = 'DA_HUY'
 
             phieu_nhap.save(
@@ -935,7 +962,7 @@ def phieu_nhap_cancel_view(request, pk):
 
 
 # =====================================================
-# LỊCH SỬ XUẤT KHO
+# 16. LỊCH SỬ XUẤT KHO
 # =====================================================
 
 @staff_can_view_inventory
@@ -952,16 +979,16 @@ def lich_su_xuat_kho_list_view(request):
         'profile__user',
     ).all().order_by('-ngay_xuat')
 
-    # Tìm kiếm theo tên thuốc, số lô hoặc nhân viên
     if query:
+
         lich_su = lich_su.filter(
             Q(lo_thuoc__thuoc__ten_thuoc__icontains=query)
             | Q(lo_thuoc__so_lo__icontains=query)
             | Q(profile__user__username__icontains=query)
         )
 
-    # Lọc theo lý do xuất kho
     if ly_do in ['KE_DON', 'HONG_HUY', 'DIEU_CHINH']:
+
         lich_su = lich_su.filter(
             ly_do_xuat=ly_do
         )

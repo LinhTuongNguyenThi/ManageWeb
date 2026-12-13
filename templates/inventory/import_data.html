@@ -1,0 +1,275 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Nhập dữ liệu - VetClinic{% endblock %}
+
+{% block extra_css %}
+<style>
+    .import-container {
+        max-width: 1100px;
+        margin: 35px auto;
+        padding: 0 20px;
+        font-family: Arial, sans-serif;
+    }
+
+    .import-container h1 {
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .import-description {
+        color: #777;
+        line-height: 1.6;
+        margin-bottom: 25px;
+    }
+
+    .import-card {
+        background: white;
+        padding: 25px;
+        margin-bottom: 25px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.06);
+    }
+
+    .import-card h2 {
+        font-size: 19px;
+        margin: 0 0 18px;
+        color: #333;
+    }
+
+    .import-card input[type="file"] {
+        display: block;
+        width: 100%;
+        margin: 15px 0;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+    }
+
+    .import-btn {
+        display: inline-block;
+        padding: 11px 18px;
+        border: none;
+        border-radius: 7px;
+        background: #ff6900;
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .import-btn:hover {
+        background: #e85e00;
+        color: white;
+    }
+
+    .import-btn.secondary {
+        background: white;
+        color: #ff6900;
+        border: 1px solid #ff6900;
+    }
+
+    .import-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .import-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+    }
+
+    .import-table th,
+    .import-table td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+        font-size: 14px;
+    }
+
+    .import-table th {
+        background: #fff3eb;
+        color: #444;
+    }
+
+    .error-text {
+        color: #dc3545;
+    }
+
+    .success-text {
+        color: #198754;
+    }
+
+    .import-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="import-container">
+
+    <h1>
+        {% if category == 'medicines' %}
+            Nhập danh mục thuốc
+        {% else %}
+            Nhập danh mục dịch vụ
+        {% endif %}
+    </h1>
+
+    <p class="import-description">
+        Tải file Excel hoặc CSV lên hệ thống để kiểm tra
+        và nhập dữ liệu vào PostgreSQL.
+    </p>
+
+    <div class="import-card">
+        <h2>1. Tải file mẫu</h2>
+
+        <p>
+            Hãy tải file mẫu và nhập dữ liệu theo đúng tên cột.
+        </p>
+
+        <a href="{% url 'inventory:download_import_template' category %}"
+           class="import-btn secondary">
+            Tải file CSV mẫu
+        </a>
+    </div>
+
+    <div class="import-card">
+        <h2>2. Chọn file dữ liệu</h2>
+
+        <form method="POST"
+              enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <input type="file"
+                   name="file"
+                   accept=".csv,.xlsx"
+                   required>
+
+            <button type="submit" class="import-btn">
+                Tải lên và kiểm tra
+            </button>
+        </form>
+
+        <p class="import-description">
+            Hỗ trợ CSV và Excel XLSX. Dung lượng tối đa 5 MB,
+            tối đa 500 dòng dữ liệu mỗi lần.
+        </p>
+    </div>
+
+    {% if valid_rows or errors %}
+
+        <div class="import-card">
+            <h2>3. Kết quả kiểm tra</h2>
+
+            <p class="success-text">
+                Số dòng hợp lệ: <strong>{{ valid_rows|length }}</strong>
+            </p>
+
+            <p class="error-text">
+                Số dòng lỗi: <strong>{{ errors|length }}</strong>
+            </p>
+
+            {% if valid_rows %}
+                <div class="import-table-wrapper">
+                    <table class="import-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+
+                                {% if category == 'medicines' %}
+                                    <th>Tên thuốc</th>
+                                    <th>Đơn vị tính</th>
+                                    <th>Đơn giá</th>
+                                {% else %}
+                                    <th>Tên dịch vụ</th>
+                                    <th>Đơn giá</th>
+                                    <th>Mô tả</th>
+                                    <th>Loại dịch vụ</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in valid_rows %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+
+                                    {% if category == 'medicines' %}
+                                        <td>{{ item.ten_thuoc }}</td>
+                                        <td>{{ item.don_vi_tinh }}</td>
+                                        <td>{{ item.don_gia }}</td>
+                                    {% else %}
+                                        <td>{{ item.ten_dich_vu }}</td>
+                                        <td>{{ item.don_gia }}</td>
+                                        <td>{{ item.mo_ta }}</td>
+                                        <td>{{ item.loai_dich_vu }}</td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if errors %}
+                <h3 class="error-text" style="margin-top:25px;">
+                    Chi tiết các dòng bị lỗi
+                </h3>
+
+                <div class="import-table-wrapper">
+                    <table class="import-table">
+                        <thead>
+                            <tr>
+                                <th>Dòng</th>
+                                <th>Lỗi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for error in errors %}
+                                <tr>
+                                    <td>{{ error.row }}</td>
+                                    <td class="error-text">
+                                        {{ error.message }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if valid_rows %}
+                <div class="import-actions">
+
+                    <form method="POST"
+                          action="{% url 'inventory:confirm_import' category %}"
+                          onsubmit="return confirm('Bạn có chắc chắn muốn nhập các dòng hợp lệ vào cơ sở dữ liệu?');">
+                        {% csrf_token %}
+
+                        <button type="submit" class="import-btn">
+                            Xác nhận nhập {{ valid_rows|length }} dòng
+                        </button>
+                    </form>
+
+                </div>
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+    <a href="{% url 'inventory:inventory_dashboard' %}"
+       class="import-btn secondary">
+        Quay lại quản lý kho
+    </a>
+
+</div>
+
+{% endblock %}

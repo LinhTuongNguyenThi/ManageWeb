@@ -1,0 +1,396 @@
+
+/* =========================================
+   DATA IMPORT - VETCLINIC
+========================================= */
+
+.import-page,
+.preview-page {
+    max-width: 1180px;
+    margin: 40px auto 65px;
+    padding: 0 25px;
+    color: #292929;
+}
+
+/* PAGE HEADING */
+
+.import-heading {
+    margin-bottom: 30px;
+}
+
+.import-breadcrumb {
+    margin-bottom: 12px;
+    color: #999;
+    font-size: 13px;
+}
+
+.import-breadcrumb a {
+    color: #ff6900;
+}
+
+.import-heading h1 {
+    margin-bottom: 10px;
+    font-size: 30px;
+}
+
+.import-heading p {
+    color: #777;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+/* SECTION CARD */
+
+.import-card {
+    margin-bottom: 25px;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 15px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.035);
+}
+
+.import-card-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.import-step {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    color: #ff6900;
+    background: #fff0e5;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.import-card-heading h2 {
+    margin: 0 0 7px;
+    font-size: 19px;
+}
+
+.import-card-heading p {
+    margin: 0;
+    color: #888;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* TEMPLATE DOWNLOAD */
+
+.template-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    background: #fffaf6;
+    border: 1px solid #ffe2cf;
+    border-radius: 12px;
+}
+
+.template-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.template-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    background: #e8f6ec;
+    border-radius: 12px;
+    font-size: 25px;
+}
+
+.template-info h3 {
+    margin-bottom: 6px;
+    font-size: 15px;
+}
+
+.template-info p {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+}
+
+.import-primary-btn,
+.import-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 43px;
+    padding: 11px 19px;
+    border: none;
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.import-primary-btn {
+    color: white;
+    background: #ff6900;
+}
+
+.import-primary-btn:hover {
+    color: white;
+    background: #e85d00;
+    transform: translateY(-1px);
+}
+
+.import-secondary-btn {
+    color: #555;
+    background: #f3f3f3;
+}
+
+.import-secondary-btn:hover {
+    color: #ff6900;
+    background: #fff0e5;
+}
+
+/* UPLOAD AREA */
+
+.upload-area {
+    padding: 27px;
+    text-align: center;
+    background: #fcfcfc;
+    border: 2px dashed #e5d5ca;
+    border-radius: 12px;
+    transition: 0.2s ease;
+}
+
+.upload-area:focus-within {
+    border-color: #ff6900;
+    background: #fffaf6;
+}
+
+.upload-icon {
+    margin-bottom: 12px;
+    font-size: 35px;
+}
+
+.upload-area h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.upload-area p {
+    margin-bottom: 18px;
+    color: #888;
+    font-size: 13px;
+}
+
+.upload-area input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin: 0 auto 18px;
+    padding: 10px;
+    color: #666;
+    font-size: 13px;
+}
+
+/* INFORMATION */
+
+.import-note {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 16px 18px;
+    color: #74562f;
+    background: #fff8e9;
+    border: 1px solid #f4e4c2;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.import-note strong {
+    color: #60451f;
+}
+
+/* PREVIEW STATUS */
+
+.preview-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 25px;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.preview-status.success {
+    color: #23643d;
+    background: #f0f8f2;
+    border: 1px solid #d4ead9;
+}
+
+.preview-status.error {
+    color: #9b3535;
+    background: #fff5f4;
+    border: 1px solid #f2d6d3;
+}
+
+.preview-status-icon {
+    flex-shrink: 0;
+    font-size: 23px;
+}
+
+.preview-status h2 {
+    margin-bottom: 7px;
+    font-size: 17px;
+}
+
+.preview-status p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* ERROR LIST */
+
+.import-error-list {
+    margin: 15px 0 0;
+    padding-left: 22px;
+}
+
+.import-error-list li {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* DATA TABLE */
+
+.preview-section {
+    margin-bottom: 30px;
+}
+
+.preview-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.preview-section-heading h2 {
+    font-size: 19px;
+}
+
+.preview-count {
+    padding: 6px 12px;
+    color: #e85d00;
+    background: #fff0e5;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.preview-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #eee;
+    border-radius: 11px;
+}
+
+.preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.preview-table th {
+    padding: 14px 16px;
+    color: #555;
+    background: #fff7f1;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-weight: 700;
+}
+
+.preview-table td {
+    padding: 13px 16px;
+    color: #555;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.preview-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.preview-table tbody tr:hover {
+    background: #fffaf6;
+}
+
+.preview-empty {
+    padding: 25px !important;
+    color: #999 !important;
+    text-align: center;
+}
+
+/* ACTIONS */
+
+.preview-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+    .import-page,
+    .preview-page {
+        margin-top: 25px;
+        padding: 0 15px;
+    }
+
+    .import-heading h1 {
+        font-size: 25px;
+    }
+
+    .import-card {
+        padding: 20px 16px;
+    }
+
+    .template-box {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .template-box .import-primary-btn {
+        width: 100%;
+    }
+
+    .upload-area {
+        padding: 22px 12px;
+    }
+
+    .preview-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .preview-actions a {
+        text-align: center;
+    }
+}

@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Lỗi batch - VetClinic{% endblock %}
+
+{% block content %}
+<div class="large-import-page">
+
+    <div class="large-import-breadcrumb">
+        <a href="{% url 'data_import:large_import_jobs' %}">
+            Lịch sử nhập dữ liệu
+        </a>
+        <span>/</span>
+        <a href="{% url 'data_import:large_import_job_detail' batch.import_file.job_id %}">
+            Chi tiết lần nhập
+        </a>
+        <span>/</span>
+        <a href="{% url 'data_import:large_import_batches' batch.import_file_id %}">
+            Danh sách batch
+        </a>
+        <span>/</span>
+        <strong>Lỗi batch</strong>
+    </div>
+
+    <div class="large-import-header">
+        <div>
+            <h1>Lỗi dữ liệu của batch #{{ batch.batch_number }}</h1>
+            <p>
+                Chi tiết các dòng dữ liệu không vượt qua bước kiểm tra.
+            </p>
+        </div>
+    </div>
+
+    <div class="large-import-info-grid">
+
+        <div class="large-import-info-card">
+            <span>File</span>
+            <strong>{{ batch.import_file.original_name }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Sheet</span>
+            <strong>
+                {{ batch.sheet_name|default:"CSV" }}
+            </strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Khoảng dòng</span>
+            <strong>
+                {{ batch.start_row }} - {{ batch.end_row }}
+            </strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Tổng số dòng</span>
+            <strong>{{ batch.total_rows|default:0 }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Số dòng lỗi</span>
+            <strong class="error-number">
+                {{ batch.error_rows|default:0 }}
+            </strong>
+        </div>
+
+    </div>
+
+    <div class="large-import-section">
+
+        <div class="large-import-section-header">
+            <div>
+                <h2>Danh sách lỗi</h2>
+                <p>
+                    Hiển thị tối đa 50 lỗi trên mỗi trang.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'data_import:large_import_batches' batch.import_file_id %}"
+                class="large-import-back-button"
+            >
+                Quay lại danh sách batch
+            </a>
+        </div>
+
+        {% if page_obj.object_list %}
+
+            <div class="large-import-table-wrapper">
+                <table class="large-import-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Dòng trong file</th>
+                            <th>Cột</th>
+                            <th>Mã lỗi</th>
+                            <th>Nội dung lỗi</th>
+                            <th>Dữ liệu gốc</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for error in page_obj %}
+                        <tr>
+                            <td>
+                                {{ forloop.counter0|add:page_obj.start_index }}
+                            </td>
+
+                            <td>
+                                <strong>{{ error.row_number }}</strong>
+                            </td>
+
+                            <td>
+                                {{ error.column_name|default:"-" }}
+                            </td>
+
+                            <td>
+                                <span class="large-import-error-code">
+                                    {{ error.error_code|default:"UNKNOWN" }}
+                                </span>
+                            </td>
+
+                            <td class="large-import-error-message">
+                                {{ error.error_message }}
+                            </td>
+
+                            <td>
+                                <details class="large-import-raw-data">
+                                    <summary>Xem dữ liệu</summary>
+                                    <pre>{{ error.raw_data }}</pre>
+                                </details>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.has_other_pages %}
+            <div class="large-import-pagination">
+
+                {% if page_obj.has_previous %}
+                    <a href="?page=1">Đầu</a>
+                    <a href="?page={{ page_obj.previous_page_number }}">
+                        Trước
+                    </a>
+                {% endif %}
+
+                <span>
+                    Trang {{ page_obj.number }}
+                    / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">
+                        Tiếp
+                    </a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}">
+                        Cuối
+                    </a>
+                {% endif %}
+
+            </div>
+            {% endif %}
+
+        {% else %}
+
+            <div class="large-import-empty">
+                <div class="large-import-empty-icon">✓</div>
+                <h3>Chưa có lỗi dữ liệu</h3>
+                <p>
+                    Batch này hiện chưa ghi nhận lỗi nào.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<style>
+.large-import-page {
+    max-width: 1400px;
+    margin: 30px auto;
+    padding: 0 22px 40px;
+    font-family: Arial, sans-serif;
+    color: #333;
+}
+
+.large-import-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 24px;
+    color: #777;
+    font-size: 13px;
+}
+
+.large-import-breadcrumb a {
+    color: #f28c28;
+    text-decoration: none;
+}
+
+.large-import-header {
+    margin-bottom: 24px;
+}
+
+.large-import-header h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+}
+
+.large-import-header p,
+.large-import-section-header p {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+.large-import-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.large-import-info-card {
+    min-width: 0;
+    padding: 17px;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 9px;
+}
+
+.large-import-info-card span {
+    display: block;
+    margin-bottom: 9px;
+    color: #777;
+    font-size: 13px;
+}
+
+.large-import-info-card strong {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+}
+
+.large-import-info-card .error-number {
+    color: #d9534f;
+}
+
+.large-import-section {
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 10px;
+}
+
+.large-import-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.large-import-section-header h2 {
+    margin: 0 0 7px;
+    font-size: 19px;
+}
+
+.large-import-back-button,
+.large-import-pagination a {
+    display: inline-block;
+    padding: 9px 13px;
+    border: 1px solid #f28c28;
+    border-radius: 6px;
+    color: #e87917;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.large-import-back-button:hover,
+.large-import-pagination a:hover {
+    background: #fff4e9;
+}
+
+.large-import-table-wrapper {
+    overflow-x: auto;
+}
+
+.large-import-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.large-import-table th,
+.large-import-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    vertical-align: top;
+}
+
+.large-import-table th {
+    background: #fff7f0;
+    color: #555;
+    white-space: nowrap;
+}
+
+.large-import-error-code {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #fff0ef;
+    color: #c0392b;
+    font-size: 12px;
+}
+
+.large-import-error-message {
+    min-width: 220px;
+    max-width: 420px;
+    overflow-wrap: anywhere;
+}
+
+.large-import-raw-data summary {
+    color: #e87917;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.large-import-raw-data pre {
+    max-width: 350px;
+    max-height: 250px;
+    overflow: auto;
+    padding: 10px;
+    background: #f7f7f7;
+    border-radius: 5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+.large-import-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.large-import-pagination span {
+    color: #666;
+    font-size: 13px;
+}
+
+.large-import-empty {
+    padding: 45px 15px;
+    text-align: center;
+}
+
+.large-import-empty-icon {
+    margin-bottom: 12px;
+    color: #269b62;
+    font-size: 35px;
+}
+
+.large-import-empty h3 {
+    margin: 0 0 8px;
+}
+
+.large-import-empty p {
+    color: #777;
+    font-size: 14px;
+}
+
+@media (max-width: 650px) {
+    .large-import-page {
+        padding: 0 12px 30px;
+    }
+
+    .large-import-section {
+        padding: 14px;
+    }
+
+    .large-import-section-header {
+        align-items: flex-start;
+    }
+}
+</style>
+{% endblock %}

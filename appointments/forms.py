@@ -1,17 +1,17 @@
 
 from django import forms
 from django.utils import timezone
+from django.core.exceptions import ObjectDoesNotExist
 
 from .models import LichHen
 from pets.models import ThuCung
-from accounts.models import BacSi, LeTan
+from accounts.models import BacSi
 
 
 class LichHenForm(forms.ModelForm):
 
     class Meta:
         model = LichHen
-
         fields = [
             'thu_cung',
             'ngay_gio_hen',
@@ -54,11 +54,10 @@ class LichHenForm(forms.ModelForm):
             chu_nuoi__profile__user__is_active=True,
         ).select_related('chu_nuoi')
 
-        # Khách hàng chỉ được chọn thú cưng của mình.
         if user and not user.is_superuser:
             try:
                 role = user.profile.role
-            except Exception:
+            except ObjectDoesNotExist:
                 role = ''
 
             if role == 'CUSTOMER':
@@ -67,7 +66,6 @@ class LichHenForm(forms.ModelForm):
                 )
 
         self.fields['thu_cung'].queryset = pets
-
         self.fields['ngay_gio_hen'].input_formats = [
             '%Y-%m-%dT%H:%M'
         ]
@@ -83,19 +81,24 @@ class LichHenForm(forms.ModelForm):
         return ngay_gio
 
 
-
-
 class LichHenDuyetForm(forms.ModelForm):
+
     class Meta:
         model = LichHen
         fields = ['bac_si', 'trang_thai']
+
         labels = {
             'bac_si': 'Bác sĩ phụ trách',
             'trang_thai': 'Trạng thái lịch hẹn',
         }
+
         widgets = {
-            'bac_si': forms.Select(attrs={'class': 'form-control'}),
-            'trang_thai': forms.Select(attrs={'class': 'form-control'}),
+            'bac_si': forms.Select(
+                attrs={'class': 'form-control'}
+            ),
+            'trang_thai': forms.Select(
+                attrs={'class': 'form-control'}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -105,10 +108,34 @@ class LichHenDuyetForm(forms.ModelForm):
             is_archived=False,
             profile__is_archived=False,
             profile__user__is_active=True,
-        )
+        ).select_related('profile', 'profile__user')
 
         self.fields['trang_thai'].choices = [
             ('CHO_XAC_NHAN', 'Chờ xác nhận'),
             ('DA_XAC_NHAN', 'Đã xác nhận'),
             ('HOAN_THANH', 'Hoàn thành'),
         ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        bac_si = cleaned_data.get('bac_si')
+        trang_thai = cleaned_data.get('trang_thai')
+
+        if trang_thai in ['DA_XAC_NHAN', 'HOAN_THANH'] and not bac_si:
+            self.add_error(
+                'bac_si',
+                'Cần phân công bác sĩ trước khi xác nhận lịch hẹn.'
+            )
+
+        if (
+            trang_thai == 'HOAN_THANH'
+            and self.instance.pk
+            and self.instance.trang_thai != 'DA_XAC_NHAN'
+        ):
+            self.add_error(
+                'trang_thai',
+                'Chỉ lịch hẹn đã xác nhận mới được chuyển sang hoàn thành.'
+            )
+
+        return cleaned_data

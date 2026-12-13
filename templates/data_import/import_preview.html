@@ -1,0 +1,222 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xem trước dữ liệu - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="preview-page">
+
+    <div class="import-heading">
+
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Nhập dữ liệu
+            </a>
+            / Xem trước
+        </div>
+
+        <h1>Kiểm tra dữ liệu Excel</h1>
+
+        <p>
+            Kiểm tra thông tin khách hàng và thú cưng
+            trước khi xác nhận nhập vào hệ thống.
+        </p>
+
+    </div>
+
+    <!-- TRANG THAI KIEM TRA -->
+
+    {% if errors %}
+
+        <div class="preview-status error">
+
+            <div class="preview-status-icon">⚠</div>
+
+            <div>
+                <h2>Phát hiện {{ errors|length }} lỗi dữ liệu</h2>
+
+                <p>
+                    Vui lòng kiểm tra và sửa các lỗi dưới đây
+                    trong file Excel rồi tải lên lại.
+                </p>
+
+                <ul class="import-error-list">
+                    {% for error in errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+        </div>
+
+    {% elif is_valid %}
+
+        <div class="preview-status success">
+
+            <div class="preview-status-icon">✓</div>
+
+            <div>
+                <h2>Dữ liệu hợp lệ</h2>
+
+                <p>
+                    Hệ thống đã kiểm tra thành công.
+                    Đây là bản xem trước, dữ liệu chưa được lưu
+                    vào PostgreSQL.
+                </p>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <!-- BANG CHU NUOI -->
+
+    <section class="preview-section">
+
+        <div class="preview-section-heading">
+            <h2>01. Danh sách khách hàng</h2>
+
+            <span class="preview-count">
+                {{ owners|length }} khách hàng
+            </span>
+        </div>
+
+        <div class="preview-table-wrapper">
+
+            <table class="preview-table">
+
+                <thead>
+                    <tr>
+                        <th>Mã file</th>
+                        <th>Tên đăng nhập</th>
+                        <th>Họ và tên</th>
+                        <th>Số điện thoại</th>
+                        <th>Email</th>
+                        <th>Địa chỉ</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for owner in owners %}
+
+                        <tr>
+                            <td>{{ owner.MaChuNuoiFile }}</td>
+                            <td>{{ owner.Username }}</td>
+                            <td>{{ owner.HoTen }}</td>
+                            <td>{{ owner.SoDienThoai }}</td>
+                            <td>{{ owner.Email|default:"-" }}</td>
+                            <td>{{ owner.DiaChi }}</td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="6" class="preview-empty">
+                                Không có dữ liệu khách hàng.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <!-- BANG THU CUNG -->
+
+    <section class="preview-section">
+
+        <div class="preview-section-heading">
+            <h2>02. Danh sách thú cưng</h2>
+
+            <span class="preview-count">
+                {{ pets|length }} thú cưng
+            </span>
+        </div>
+
+        <div class="preview-table-wrapper">
+
+            <table class="preview-table">
+
+                <thead>
+                    <tr>
+                        <th>Mã file</th>
+                        <th>Mã chủ nuôi</th>
+                        <th>Tên thú cưng</th>
+                        <th>Loài</th>
+                        <th>Giống</th>
+                        <th>Ngày sinh</th>
+                        <th>Giới tính</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for pet in pets %}
+
+                        <tr>
+                            <td>{{ pet.MaThuCungFile }}</td>
+                            <td>{{ pet.MaChuNuoiFile }}</td>
+                            <td>{{ pet.TenThuCung }}</td>
+                            <td>{{ pet.Loai }}</td>
+                            <td>{{ pet.Giong|default:"-" }}</td>
+                            <td>{{ pet.NgaySinh|default:"-" }}</td>
+                            <td>{{ pet.GioiTinh }}</td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="7" class="preview-empty">
+                                Không có dữ liệu thú cưng.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <!-- ACTIONS -->
+
+    <div class="preview-actions">
+
+        <a
+            href="{% url 'data_import:dashboard' %}"
+            class="import-secondary-btn"
+        >
+            ← Quay lại nhập dữ liệu
+        </a>
+
+        {% if is_valid %}
+            <form method="POST" action="{% url 'data_import:confirm_customer_pet_import' %}">
+                {% csrf_token %}
+                <button type="submit" class="import-primary-btn">
+                    ✓ Xác nhận nhập dữ liệu
+                </button>
+            </form>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -222,7 +222,7 @@
                 <span class="detail-label">Bác sĩ phụ trách</span>
                 <div class="detail-value">
                     {% if appointment.bac_si %}
-                        {{ appointment.bac_si.profile.user.get_full_name|default:appointment.bac_si.profile.user.username }}
+                        {{ appointment.bac_si.ho_ten }}
                     {% else %}
                         Chưa phân công
                     {% endif %}
@@ -233,7 +233,7 @@
                 <span class="detail-label">Lễ tân xác nhận</span>
                 <div class="detail-value">
                     {% if appointment.le_tan %}
-                        {{ appointment.le_tan.profile.user.get_full_name|default:appointment.le_tan.profile.user.username }}
+                        {{ appointment.le_tan.ho_ten }}
                     {% else %}
                         Chưa có thông tin
                     {% endif %}
@@ -255,11 +255,12 @@
                 Quay lại danh sách
             </a>
 
-            {% if appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'ADMIN' or appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'RECEPTIONIST' or appointment.trang_thai == 'CHO_XAC_NHAN' and role == 'CUSTOMER' and appointment.thu_cung.chu_nuoi.profile.user_id == request.user.id %}
+            {% if can_cancel %}
                 <form method="POST"
-                    action="{% url 'appointments:cancel' appointment.pk %}"
-                    onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">
+                      action="{% url 'appointments:cancel' appointment.pk %}"
+                      onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">
                     {% csrf_token %}
+
                     <button type="submit" class="cancel-button">
                         Hủy lịch hẹn
                     </button>
@@ -270,13 +271,13 @@
 
                 {% if medical_record %}
                     <a href="{% url 'medical:detail' medical_record.pk %}"
-                    class="manage-button">
+                       class="manage-button">
                         Xem bệnh án
                     </a>
 
                 {% elif appointment.trang_thai == 'DA_XAC_NHAN' or appointment.trang_thai == 'HOAN_THANH' %}
                     <a href="{% url 'medical:create' appointment.pk %}"
-                    class="manage-button">
+                       class="manage-button">
                         Lập bệnh án
                     </a>
                 {% endif %}

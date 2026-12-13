@@ -1,0 +1,296 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chi tiết lần nhập - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
+<style>
+.job-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.job-detail-item {
+    padding: 16px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.job-detail-item span {
+    display: block;
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.job-detail-item strong {
+    font-size: 20px;
+    color: #333;
+}
+
+.job-file-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 18px;
+}
+
+.job-file-table th,
+.job-file-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 14px;
+}
+
+.job-file-table th {
+    background: #fff5ed;
+}
+
+.job-file-table-wrapper {
+    overflow-x: auto;
+}
+
+.job-back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #f26b21;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.job-batch-link {
+    display: inline-block;
+    padding: 7px 13px;
+    background: #fff3e9;
+    color: #f26b21;
+    border: 1px solid #ffd5b8;
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.job-batch-link:hover {
+    background: #f26b21;
+    color: #fff;
+}
+
+@media (max-width: 768px) {
+    .job-detail-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .job-file-table th,
+    .job-file-table td {
+        padding: 9px;
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="import-page">
+
+    <!-- Tiêu đề -->
+    <div class="import-heading">
+
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_jobs' %}">
+                Lịch sử nhập dữ liệu lớn
+            </a>
+            / Chi tiết
+        </div>
+
+        <h1>Chi tiết lần nhập #{{ job.pk }}</h1>
+        <p>{{ job.name }}</p>
+
+    </div>
+
+
+    <section class="import-card">
+
+        <!-- Nút quay lại -->
+        <a
+            class="job-back-link"
+            href="{% url 'data_import:large_import_jobs' %}"
+        >
+            ← Quay lại danh sách
+        </a>
+
+
+        <!-- Thông tin xử lý -->
+        <h2>Thông tin xử lý</h2>
+
+        <div class="job-detail-grid">
+
+            <div class="job-detail-item">
+                <span>Trạng thái</span>
+                <strong>{{ job.get_status_display }}</strong>
+            </div>
+
+            <div class="job-detail-item">
+                <span>Tổng số dòng</span>
+                <strong>{{ job.total_rows|default:0 }}</strong>
+            </div>
+
+            <div class="job-detail-item">
+                <span>Đã xử lý</span>
+                <strong>{{ job.processed_rows|default:0 }}</strong>
+            </div>
+
+            <div class="job-detail-item">
+                <span>Thành công</span>
+                <strong>{{ job.success_rows|default:0 }}</strong>
+            </div>
+
+            <div class="job-detail-item">
+                <span>Số dòng lỗi</span>
+                <strong>{{ job.error_rows|default:0 }}</strong>
+            </div>
+
+        </div>
+
+
+        <!-- Thông tin người tạo -->
+        <p>
+            <strong>Người tạo:</strong>
+            {{ job.created_by }}
+        </p>
+
+        <p>
+            <strong>Ngày tạo:</strong>
+            {{ job.created_at|date:"d/m/Y H:i:s" }}
+        </p>
+
+        {% if job.started_at %}
+        <p>
+            <strong>Bắt đầu:</strong>
+            {{ job.started_at|date:"d/m/Y H:i:s" }}
+        </p>
+        {% endif %}
+
+        {% if job.completed_at %}
+        <p>
+            <strong>Hoàn thành:</strong>
+            {{ job.completed_at|date:"d/m/Y H:i:s" }}
+        </p>
+        {% endif %}
+
+
+        <hr>
+
+
+        <!-- Danh sách file -->
+        <h2>Danh sách file</h2>
+
+        <div class="job-file-table-wrapper">
+
+            <table class="job-file-table">
+
+                <thead>
+                    <tr>
+                        <th>Tên file</th>
+                        <th>Định dạng</th>
+                        <th>Dung lượng</th>
+                        <th>Tổng số dòng</th>
+                        <th>Đã xử lý</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for file in files %}
+
+                    <tr>
+                        <td>
+                            {{ file.original_name }}
+                        </td>
+
+                        <td>
+                            {{ file.get_file_format_display }}
+                        </td>
+
+                        <td>
+                            {{ file.file_size|filesizeformat }}
+                        </td>
+
+                        <td>
+                            {{ file.total_rows|default:0 }}
+                        </td>
+
+                        <td>
+                            {{ file.processed_rows|default:0 }}
+                        </td>
+
+                        <td>
+                            {{ file.get_status_display }}
+                        </td>
+
+                        <td>
+                            <a
+                                class="job-batch-link"
+                                href="{% url 'data_import:large_import_batches' file.id %}"
+                            >
+                                Xem batch
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7">
+                            Chưa có file trong lần nhập này.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- Ghi chú -->
+        <div class="import-note" style="margin-top: 24px;">
+
+            <span>ⓘ</span>
+
+            <div>
+                <strong>Thông tin</strong>
+
+                <p>
+                    Trang này dùng để theo dõi các file đã tiếp nhận
+                    và số liệu xử lý của từng file.
+
+                    Chức năng kiểm tra dữ liệu và ghi dữ liệu vào
+                    PostgreSQL sẽ được kết nối trong các bước tiếp theo.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}

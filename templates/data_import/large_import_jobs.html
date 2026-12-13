@@ -1,0 +1,160 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Lịch sử nhập dữ liệu lớn - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+<style>
+.large-job-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background: #fff;
+}
+
+.large-job-table th,
+.large-job-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 14px;
+}
+
+.large-job-table th {
+    background: #fff5ed;
+    color: #444;
+}
+
+.large-job-table a {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.large-job-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #f1f1f1;
+    font-size: 12px;
+}
+
+.large-job-empty {
+    padding: 35px 15px;
+    text-align: center;
+    color: #777;
+}
+
+.large-job-actions {
+    margin-top: 20px;
+}
+
+.large-job-actions a {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #ff6900;
+    color: white;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.large-job-table-wrapper {
+    overflow-x: auto;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="import-page">
+
+    <div class="import-heading">
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">Quản lý nhập dữ liệu</a>
+            / Lịch sử nhập dữ liệu lớn
+        </div>
+
+        <h1>Lịch sử nhập dữ liệu lớn</h1>
+
+        <p>
+            Theo dõi các lần tải file và trạng thái xử lý dữ liệu.
+        </p>
+    </div>
+
+    <section class="import-card">
+
+        <div class="large-job-actions">
+            <a href="{% url 'data_import:dashboard' %}">
+                ← Quay lại trang nhập dữ liệu
+            </a>
+        </div>
+
+        <div class="large-job-table-wrapper">
+            <table class="large-job-table">
+                <thead>
+                    <tr>
+                        <th>Mã lần nhập</th>
+                        <th>Tên lần nhập</th>
+                        <th>Người tạo</th>
+                        <th>Tổng số dòng</th>
+                        <th>Đã xử lý</th>
+                        <th>Thành công</th>
+                        <th>Lỗi</th>
+                        <th>Trạng thái</th>
+                        <th>Ngày tạo</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for job in jobs %}
+                    <tr>
+                        <td>#{{ job.pk }}</td>
+
+                        <td>{{ job.name }}</td>
+
+                        <td>{{ job.created_by }}</td>
+
+                        <td>{{ job.total_rows|default:0 }}</td>
+
+                        <td>{{ job.processed_rows|default:0 }}</td>
+
+                        <td>{{ job.success_rows|default:0 }}</td>
+
+                        <td>{{ job.error_rows|default:0 }}</td>
+
+                        <td>
+                            <span class="large-job-status">
+                                {{ job.get_status_display }}
+                            </span>
+                        </td>
+
+                        <td>{{ job.created_at|date:"d/m/Y H:i" }}</td>
+
+                        <td>
+                            <a href="{% url 'data_import:large_import_job_detail' job.pk %}">
+                                Xem
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="10">
+                            <div class="large-job-empty">
+                                Chưa có lần nhập dữ liệu lớn nào.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}

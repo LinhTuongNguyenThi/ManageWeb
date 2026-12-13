@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from . import views
+from . import views, import_views
 
 
 app_name = 'inventory'
@@ -16,9 +16,8 @@ urlpatterns = [
     path(
         '',
         views.inventory_dashboard_view,
-        name='dashboard'
+        name='inventory_dashboard'
     ),
-
 
     # =================================================
     # QUẢN LÝ THUỐC
@@ -42,8 +41,6 @@ urlpatterns = [
         name='thuoc_edit'
     ),
 
-
-
     # =================================================
     # QUẢN LÝ LÔ THUỐC
     # =================================================
@@ -59,11 +56,6 @@ urlpatterns = [
         views.lo_thuoc_create_view,
         name='lo_thuoc_create'
     ),
-
-
-
-
-
 
     # =================================================
     # QUẢN LÝ DỊCH VỤ
@@ -86,7 +78,6 @@ urlpatterns = [
         views.dich_vu_edit_view,
         name='dich_vu_edit'
     ),
-
 
     # =================================================
     # QUẢN LÝ PHIẾU NHẬP KHO
@@ -130,5 +121,28 @@ urlpatterns = [
         'stock-issues/',
         views.lich_su_xuat_kho_list_view,
         name='lich_su_xuat_kho_list'
+    ),
+
+
+    # =================================================
+    # NHẬP DỮ LIỆU EXCEL / CSV
+    # =================================================
+
+    path(
+        'import/<str:category>/',
+        import_views.import_data_view,
+        name='import_data'
+    ),
+
+    path(
+        'import/<str:category>/confirm/',
+        import_views.confirm_import_view,
+        name='confirm_import'
+    ),
+
+    path(
+        'import/<str:category>/template/',
+        import_views.download_import_template_view,
+        name='download_import_template'
     ),
 ]

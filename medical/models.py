@@ -80,6 +80,13 @@ class DonThuoc(models.Model):
         verbose_name = 'Đơn thuốc'
         verbose_name_plural = 'Đơn thuốc'
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=['benh_an', 'thuoc'],
+                name='unique_thuoc_trong_benh_an'
+            )
+        ]
+
     def __str__(self):
         return f"{self.thuoc} - {self.so_luong}"
 
@@ -119,6 +126,13 @@ class ChiTietDichVu(models.Model):
         db_table = 'CHI_TIET_DICH_VU'
         verbose_name = 'Chi tiết dịch vụ'
         verbose_name_plural = 'Chi tiết dịch vụ'
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=['benh_an', 'dich_vu'],
+                name='unique_dich_vu_trong_benh_an'
+            )
+        ]
 
     def __str__(self):
         return f"{self.dich_vu} - {self.so_luong}"

@@ -1,0 +1,383 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nhập dữ liệu - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="import-page">
+
+    <!-- TIÊU ĐỀ TRANG -->
+
+    <div class="import-heading">
+
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            / Quản lý nhập dữ liệu
+        </div>
+
+        <h1>Quản lý nhập dữ liệu</h1>
+
+        <div style="margin: 15px 0 20px;">
+            <a
+                href="{% url 'data_import:large_import_jobs' %}"
+                class="import-primary-btn"
+            >
+                Xem lịch sử nhập dữ liệu lớn
+            </a>
+        </div>
+
+        <p>
+            Nhập và cập nhật dữ liệu vào hệ thống VetClinic
+            thông qua các file dữ liệu được hỗ trợ.
+        </p>
+
+    </div>
+
+
+    <!-- ==========================================
+         01. NHẬP KHÁCH HÀNG VÀ THÚ CƯNG
+    =========================================== -->
+
+    <section class="import-card">
+
+        <div class="import-card-heading">
+
+            <div class="import-step">01</div>
+
+            <div>
+                <h2>Khách hàng và thú cưng</h2>
+
+                <p>
+                    Nhập thông tin chủ nuôi, tạo tài khoản khách hàng
+                    và liên kết với thú cưng tương ứng.
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- TẢI FILE MẪU -->
+
+        <div class="template-box">
+
+            <div class="template-info">
+
+                <div class="template-icon">📊</div>
+
+                <div>
+                    <h3>Mẫu Excel khách hàng và thú cưng</h3>
+
+                    <p>
+                        Định dạng .xlsx · Bao gồm 3 sheet dữ liệu
+                    </p>
+                </div>
+
+            </div>
+
+            <a
+                href="{% url 'data_import:download_customer_pet_template' %}"
+                class="import-primary-btn"
+            >
+                ↓ Tải file mẫu
+            </a>
+
+        </div>
+
+
+        <!-- UPLOAD FILE EXCEL NHỎ -->
+
+        <div style="margin-top: 28px;">
+
+            <div class="import-card-heading">
+
+                <div class="import-step">02</div>
+
+                <div>
+                    <h2>Tải file Excel lên</h2>
+
+                    <p>
+                        Chọn file đã điền đầy đủ thông tin để hệ thống
+                        kiểm tra trước khi nhập.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <form
+                method="POST"
+                action="{% url 'data_import:upload_customer_pet' %}"
+                enctype="multipart/form-data"
+            >
+
+                {% csrf_token %}
+
+                <div class="upload-area">
+
+                    <div class="upload-icon">📁</div>
+
+                    <h3>Chọn file Excel của bạn</h3>
+
+                    <p>
+                        Chỉ hỗ trợ .xlsx · Dung lượng tối đa 5 MB
+                    </p>
+
+                    <input
+                        type="file"
+                        name="excel_file"
+                        accept=".xlsx"
+                        required
+                    >
+
+                    <button
+                        type="submit"
+                        class="import-primary-btn"
+                    >
+                        ✓ Kiểm tra dữ liệu
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- LƯU Ý -->
+
+        <div class="import-note">
+
+            <span>ⓘ</span>
+
+            <div>
+                <strong>Lưu ý khi nhập dữ liệu</strong>
+
+                <p>
+                    Hệ thống sẽ kiểm tra dữ liệu và hiển thị bản xem trước.
+                    Chưa có thông tin nào được ghi vào cơ sở dữ liệu
+                    ở bước kiểm tra này.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==========================================
+         02. NHẬP DỮ LIỆU LỚN
+    =========================================== -->
+
+    <section class="import-card">
+
+        <div class="import-card-heading">
+
+            <div class="import-step">03</div>
+
+            <div>
+                <h2>Nhập dữ liệu lớn</h2>
+
+                <p>
+                    Tiếp nhận file CSV hoặc Excel có dung lượng lớn,
+                    phục vụ nhập nhiều bảng dữ liệu vào VetClinic.
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- THÔNG TIN CHỨC NĂNG -->
+
+        <div class="template-box">
+
+            <div class="template-info">
+
+                <div class="template-icon">🗄️</div>
+
+                <div>
+                    <h3>Hệ thống nhập dữ liệu quy mô lớn</h3>
+
+                    <p>
+                        Hỗ trợ CSV và XLSX · Xử lý theo từng batch
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="import-note" style="margin-top: 15px;">
+
+                <span>ⓘ</span>
+
+                <div>
+                    <strong>Cơ chế xử lý dữ liệu</strong>
+
+                    <p>
+                        File sẽ được lưu trên hệ thống trước.
+                        Sau đó, hệ thống sẽ kiểm tra cấu trúc,
+                        phân chia dữ liệu thành các batch và
+                        chuẩn bị cho quá trình nhập.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- FORM UPLOAD DỮ LIỆU LỚN -->
+
+        <div style="margin-top: 28px;">
+
+            <form
+                method="POST"
+                action="{% url 'data_import:upload_large_import' %}"
+                enctype="multipart/form-data"
+                id="large-import-form"
+            >
+
+                {% csrf_token %}
+
+                <div class="upload-area">
+
+                    <div class="upload-icon">📂</div>
+
+                    <h3>Chọn file dữ liệu lớn</h3>
+
+                    <p>
+                        Hỗ trợ .csv và .xlsx · Giới hạn hiện tại 1 GB
+                    </p>
+
+                    <input
+                        type="file"
+                        id="large_import_file"
+                        name="large_import_file"
+                        accept=".csv,.xlsx"
+                        required
+                    >
+
+                    <p
+                        id="large-file-name"
+                        style="margin-top: 12px;"
+                    >
+                        Chưa chọn file.
+                    </p>
+
+                    <button
+                        type="submit"
+                        class="import-primary-btn"
+                        id="large-import-submit"
+                    >
+                        ↑ Tải dữ liệu lớn lên
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- LƯU Ý DỮ LIỆU LỚN -->
+
+        <div class="import-note">
+
+            <span>ⓘ</span>
+
+            <div>
+                <strong>Lưu ý trước khi tải file</strong>
+
+                <p>
+                    Tải file lên mới chỉ là bước tiếp nhận dữ liệu.
+                    Hệ thống chưa ghi dữ liệu vào các bảng nghiệp vụ.
+                    Bạn cần thực hiện bước kiểm tra và xác nhận
+                    trước khi bắt đầu nhập dữ liệu.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==========================================
+     JAVASCRIPT: HIỂN THỊ TÊN FILE VÀ DUNG LƯỢNG
+=========================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const fileInput = document.getElementById("large_import_file");
+    const fileName = document.getElementById("large-file-name");
+    const form = document.getElementById("large-import-form");
+    const submitButton = document.getElementById("large-import-submit");
+
+    const MAX_SIZE = 1024 * 1024 * 1024;
+
+    if (!fileInput || !fileName) {
+        return;
+    }
+
+    fileInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) {
+            fileName.textContent = "Chưa chọn file.";
+            return;
+        }
+
+        const extension = file.name.split(".").pop().toLowerCase();
+
+        if (!["csv", "xlsx"].includes(extension)) {
+            alert("Chỉ chấp nhận file CSV hoặc XLSX.");
+
+            this.value = "";
+            fileName.textContent = "Chưa chọn file.";
+
+            return;
+        }
+
+        if (file.size > MAX_SIZE) {
+            alert("File vượt quá giới hạn 1 GB.");
+
+            this.value = "";
+            fileName.textContent = "Chưa chọn file.";
+
+            return;
+        }
+
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+
+        fileName.textContent =
+            "File đã chọn: " + file.name +
+            " (" + sizeMB + " MB)";
+    });
+
+
+    if (form && submitButton) {
+
+        form.addEventListener("submit", function () {
+
+            if (!fileInput.files.length) {
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Đang tải file lên...";
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

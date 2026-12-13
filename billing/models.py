@@ -1,4 +1,6 @@
+
 from django.db import models
+from django.db.models import F, Q
 from medical.models import BenhAn
 from accounts.models import LeTan
 
@@ -66,10 +68,20 @@ class HoaDon(models.Model):
         verbose_name_plural = 'Hóa đơn'
         ordering = ['-ngay_lap']
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=['benh_an'],
+                condition=~Q(trang_thai_thanh_toan='DA_HUY'),
+                name='unique_hoa_don_dang_hoat_dong'
+            ),
+            models.CheckConstraint(
+                condition=Q(tong_tien__gte=0),
+                name='ck_hoa_don_tong_tien_khong_am'
+            ),
+        ]
+
     def __str__(self):
         return f"Hóa đơn {self.ma_hoa_don}"
-
-
 
 
 class ChiTietHoaDon(models.Model):
@@ -130,18 +142,23 @@ class ChiTietHoaDon(models.Model):
         verbose_name = 'Chi tiết hóa đơn'
         verbose_name_plural = 'Chi tiết hóa đơn'
         ordering = ['ma_chi_tiet_hoa_don']
+
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(so_luong__gte=1),
+                condition=Q(so_luong__gte=1),
                 name='ck_cthd_so_luong_duong'
             ),
             models.CheckConstraint(
-                condition=models.Q(don_gia__gte=0),
+                condition=Q(don_gia__gte=0),
                 name='ck_cthd_don_gia_khong_am'
             ),
             models.CheckConstraint(
-                condition=models.Q(thanh_tien__gte=0),
+                condition=Q(thanh_tien__gte=0),
                 name='ck_cthd_thanh_tien_khong_am'
+            ),
+            models.CheckConstraint(
+                condition=Q(thanh_tien=F('so_luong') * F('don_gia')),
+                name='ck_cthd_thanh_tien_chinh_xac'
             ),
         ]
 

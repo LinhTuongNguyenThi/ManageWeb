@@ -25,13 +25,14 @@
     .inventory-heading p {
         color: #777;
         margin: 0;
+        line-height: 1.6;
     }
 
     /* THỐNG KÊ */
 
     .inventory-stats {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 20px;
         margin-bottom: 35px;
     }
@@ -40,8 +41,9 @@
         background: #fff;
         border-radius: 12px;
         padding: 22px;
-        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
         border-left: 5px solid #ff6900;
+        min-width: 0;
     }
 
     .stat-card h3 {
@@ -49,12 +51,14 @@
         font-size: 15px;
         font-weight: normal;
         margin: 0 0 15px;
+        line-height: 1.5;
     }
 
     .stat-card .number {
         color: #333;
         font-size: 30px;
         font-weight: bold;
+        overflow-wrap: anywhere;
     }
 
     .stat-card.warning {
@@ -69,7 +73,7 @@
 
     .inventory-actions {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
     }
 
@@ -77,13 +81,14 @@
         background: #fff;
         padding: 25px;
         border-radius: 12px;
-        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
         transition: transform 0.2s, box-shadow 0.2s;
+        min-width: 0;
     }
 
     .action-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 6px 18px rgba(0,0,0,0.09);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09);
     }
 
     .action-icon {
@@ -101,6 +106,7 @@
         color: #777;
         line-height: 1.6;
         min-height: 48px;
+        margin-bottom: 0;
     }
 
     .action-links {
@@ -119,6 +125,7 @@
         text-decoration: none;
         font-weight: bold;
         font-size: 14px;
+        transition: background 0.2s;
     }
 
     .action-btn:hover {
@@ -138,14 +145,22 @@
 
     @media (max-width: 850px) {
         .inventory-stats {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
     @media (max-width: 550px) {
+        .inventory-container {
+            margin-top: 20px;
+        }
+
         .inventory-stats,
         .inventory-actions {
             grid-template-columns: 1fr;
+        }
+
+        .stat-card .number {
+            font-size: 26px;
         }
     }
 </style>
@@ -154,6 +169,12 @@
 {% block content %}
 
 <div class="inventory-container">
+
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'home' %}" class="action-btn">
+            ← Quay lại trang chủ
+        </a>
+    </div>
 
     <div class="inventory-heading">
         <h1>Quản lý kho</h1>
@@ -169,32 +190,37 @@
 
         <div class="stat-card">
             <h3>Tổng số loại thuốc</h3>
-            <div class="number">{{ tong_so_thuoc }}</div>
+            <div class="number">{{ tong_so_thuoc|default:0 }}</div>
         </div>
 
         <div class="stat-card">
             <h3>Tổng số dịch vụ</h3>
-            <div class="number">{{ tong_so_dich_vu }}</div>
+            <div class="number">{{ tong_so_dich_vu|default:0 }}</div>
         </div>
 
         <div class="stat-card warning">
             <h3>Thuốc sắp hết</h3>
-            <div class="number">{{ thuoc_sap_het }}</div>
+            <div class="number">{{ thuoc_sap_het|default:0 }}</div>
         </div>
 
         <div class="stat-card danger">
-            <h3>Lô thuốc đã hết hạn còn tồn</h3>
-            <div class="number">{{ thuoc_het_han }}</div>
+            <h3>Thuốc đã hết hàng</h3>
+            <div class="number">{{ thuoc_het_hang|default:0 }}</div>
+        </div>
+
+        <div class="stat-card danger">
+            <h3>Lô thuốc hết hạn còn tồn</h3>
+            <div class="number">{{ thuoc_het_han|default:0 }}</div>
         </div>
 
         <div class="stat-card warning">
             <h3>Lô thuốc sắp hết hạn</h3>
-            <div class="number">{{ thuoc_sap_het_han }}</div>
+            <div class="number">{{ thuoc_sap_het_han|default:0 }}</div>
         </div>
 
         <div class="stat-card">
             <h3>Phiếu nhập chờ xác nhận</h3>
-            <div class="number">{{ phieu_nhap_cho_xac_nhan }}</div>
+            <div class="number">{{ phieu_nhap_cho_xac_nhan|default:0 }}</div>
         </div>
 
     </div>
@@ -203,10 +229,9 @@
 
     <div class="inventory-actions">
 
-        <!-- 1. QUẢN LÝ THUỐC -->
+        <!-- QUẢN LÝ THUỐC -->
 
         <div class="action-card">
-
             <div class="action-icon">💊</div>
 
             <h2>Quản lý thuốc</h2>
@@ -224,20 +249,25 @@
                 </a>
 
                 {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+
                     <a href="{% url 'inventory:thuoc_create' %}"
                        class="action-btn secondary">
                         Thêm thuốc
                     </a>
+
+                    <a href="{% url 'inventory:import_data' 'medicines' %}"
+                       class="action-btn secondary">
+                        Nhập thuốc từ Excel/CSV
+                    </a>
+
                 {% endif %}
 
             </div>
-
         </div>
 
-        <!-- 2. QUẢN LÝ DỊCH VỤ -->
+        <!-- QUẢN LÝ DỊCH VỤ -->
 
         <div class="action-card">
-
             <div class="action-icon">🏥</div>
 
             <h2>Quản lý dịch vụ</h2>
@@ -255,20 +285,25 @@
                 </a>
 
                 {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+
                     <a href="{% url 'inventory:dich_vu_create' %}"
                        class="action-btn secondary">
                         Thêm dịch vụ
                     </a>
+
+                    <a href="{% url 'inventory:import_data' 'services' %}"
+                       class="action-btn secondary">
+                        Nhập dịch vụ từ Excel/CSV
+                    </a>
+
                 {% endif %}
 
             </div>
-
         </div>
 
-        <!-- 3. QUẢN LÝ LÔ THUỐC -->
+        <!-- QUẢN LÝ LÔ THUỐC -->
 
         <div class="action-card">
-
             <div class="action-icon">📦</div>
 
             <h2>Quản lý lô thuốc</h2>
@@ -286,20 +321,20 @@
                 </a>
 
                 {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+
                     <a href="{% url 'inventory:lo_thuoc_create' %}"
                        class="action-btn secondary">
                         Tạo lô thuốc
                     </a>
+
                 {% endif %}
 
             </div>
-
         </div>
 
-        <!-- 4. QUẢN LÝ PHIẾU NHẬP -->
+        <!-- QUẢN LÝ PHIẾU NHẬP -->
 
         <div class="action-card">
-
             <div class="action-icon">🧾</div>
 
             <h2>Quản lý phiếu nhập kho</h2>
@@ -317,20 +352,20 @@
                 </a>
 
                 {% if user.is_superuser or user.profile.role == 'ADMIN' or user.profile.role == 'RECEPTIONIST' %}
+
                     <a href="{% url 'inventory:phieu_nhap_create' %}"
                        class="action-btn secondary">
                         Tạo phiếu nhập
                     </a>
+
                 {% endif %}
 
             </div>
-
         </div>
 
-        <!-- 5. LỊCH SỬ XUẤT KHO -->
+        <!-- LỊCH SỬ XUẤT KHO -->
 
         <div class="action-card">
-
             <div class="action-icon">📤</div>
 
             <h2>Lịch sử xuất kho</h2>
@@ -348,7 +383,6 @@
                 </a>
 
             </div>
-
         </div>
 
     </div>

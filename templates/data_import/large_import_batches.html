@@ -1,0 +1,100 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Quản lý batch - VetClinic{% endblock %}
+
+{% block content %}
+<div class="import-page">
+    <div class="import-heading">
+        <h1>Quản lý batch dữ liệu</h1>
+        <p>Theo dõi tiến trình chia nhỏ dữ liệu của từng file.</p>
+    </div>
+
+    <div class="import-card">
+        <h2>Thông tin file</h2>
+
+        <p><strong>Tên file:</strong> {{ import_file.original_name }}</p>
+        <p><strong>Định dạng:</strong> {{ import_file.file_format }}</p>
+        <p><strong>Tổng số dòng:</strong> {{ import_file.total_rows|default:0 }}</p>
+        <p><strong>Trạng thái:</strong> {{ import_file.get_status_display }}</p>
+
+        <a href="{% url 'data_import:large_import_job_detail' import_file.job_id %}">
+            Quay lại công việc nhập dữ liệu
+        </a>
+    </div>
+
+    <div class="import-card">
+        <h2>Danh sách batch</h2>
+
+        <p>
+            Tổng số batch: <strong>{{ page_obj.paginator.count }}</strong>
+        </p>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Batch</th>
+                        <th>Sheet</th>
+                        <th>Dòng bắt đầu</th>
+                        <th>Dòng kết thúc</th>
+                        <th>Tổng dòng</th>
+                        <th>Thành công</th>
+                        <th>Lỗi</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for batch in page_obj %}
+                    <tr>
+                        <td>{{ batch.batch_number }}</td>
+                        <td>{{ batch.sheet_name|default:"CSV" }}</td>
+                        <td>{{ batch.start_row }}</td>
+                        <td>{{ batch.end_row }}</td>
+                        <td>{{ batch.total_rows }}</td>
+                        <td>{{ batch.success_rows }}</td>
+                        <td>{{ batch.error_rows }}</td>
+                        <td>{{ batch.get_status_display }}</td>
+                        <td>
+                            <a
+                                href="{% url 'data_import:large_import_batch_errors' batch.id %}"
+                                class="large-import-back-button"
+                            >
+                                Xem lỗi
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8">
+                            File này chưa có batch nào.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page=1">Đầu</a>
+                <a href="?page={{ page_obj.previous_page_number }}">Trước</a>
+            {% endif %}
+
+            <span>
+                Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">Tiếp</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}">Cuối</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

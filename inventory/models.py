@@ -35,8 +35,12 @@ class Thuoc(models.Model):
         db_column='SoLuongTon'
     )
 
+    # Hạn sử dụng được quản lý chi tiết ở từng lô thuốc.
+    # Trường này được giữ lại để tương thích với cấu trúc hiện tại.
     han_su_dung = models.DateField(
-        db_column='HanSuDung'
+        db_column='HanSuDung',
+        null=True,
+        blank=True
     )
 
     class Meta:
@@ -187,6 +191,7 @@ class LoThuoc(models.Model):
         db_column='NgaySanXuat'
     )
 
+    # Hạn sử dụng bắt buộc đối với từng lô thuốc.
     han_su_dung = models.DateField(
         db_column='HanSuDung'
     )
@@ -378,12 +383,18 @@ class LichSuXuatKho(models.Model):
 
         if self.ly_do_xuat == 'KE_DON' and not self.don_thuoc_id:
             raise ValidationError({
-                'don_thuoc': 'Xuất thuốc theo đơn phải liên kết với dòng kê đơn.'
+                'don_thuoc': (
+                    'Xuất thuốc theo đơn phải liên kết '
+                    'với dòng kê đơn.'
+                )
             })
 
         if self.ly_do_xuat != 'KE_DON' and self.don_thuoc_id:
             raise ValidationError({
-                'don_thuoc': 'Chỉ xuất theo đơn mới được liên kết với dòng kê đơn.'
+                'don_thuoc': (
+                    'Chỉ xuất theo đơn mới được liên kết '
+                    'với dòng kê đơn.'
+                )
             })
 
     def __str__(self):
