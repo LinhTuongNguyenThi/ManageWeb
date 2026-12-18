@@ -6,12 +6,57 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
 <style>
+.large-job-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin: 22px 0;
+}
+
+.large-job-toolbar input,
+.large-job-toolbar select {
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    min-width: 180px;
+}
+
+.large-job-button {
+    padding: 10px 17px;
+    border: none;
+    border-radius: 6px;
+    background: #ff6900;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.large-job-button:hover {
+    background: #e65e00;
+    color: #fff;
+}
+
+.large-job-button.secondary {
+    background: #666;
+}
+
+.large-job-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
 .large-job-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
+    margin-top: 10px;
     background: #fff;
+    min-width: 1050px;
 }
 
 .large-job-table th,
@@ -25,6 +70,11 @@
 .large-job-table th {
     background: #fff5ed;
     color: #444;
+    white-space: nowrap;
+}
+
+.large-job-table tbody tr:hover {
+    background: #fffaf6;
 }
 
 .large-job-table a {
@@ -33,12 +83,17 @@
     text-decoration: none;
 }
 
+.large-job-table a:hover {
+    text-decoration: underline;
+}
+
 .large-job-status {
     display: inline-block;
     padding: 5px 10px;
     border-radius: 20px;
     background: #f1f1f1;
     font-size: 12px;
+    white-space: nowrap;
 }
 
 .large-job-empty {
@@ -48,23 +103,59 @@
 }
 
 .large-job-actions {
-    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
 }
 
-.large-job-actions a {
-    display: inline-block;
-    padding: 10px 16px;
-    background: #ff6900;
-    color: white;
-    border-radius: 6px;
+.large-job-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.large-job-pagination a {
+    padding: 8px 13px;
+    border: 1px solid #ffd5b8;
+    border-radius: 5px;
+    color: #f26b21;
     text-decoration: none;
+    font-size: 13px;
 }
 
-.large-job-table-wrapper {
-    overflow-x: auto;
+.large-job-pagination a:hover {
+    background: #fff5ed;
+}
+
+.large-job-pagination span {
+    font-size: 13px;
+    color: #666;
+}
+
+.large-job-result-count {
+    margin: 12px 0;
+    color: #777;
+    font-size: 13px;
+}
+
+@media (max-width: 768px) {
+    .large-job-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .large-job-toolbar input,
+    .large-job-toolbar select {
+        width: 100%;
+    }
 }
 </style>
 {% endblock %}
+
 
 {% block content %}
 <div class="import-page">
@@ -73,7 +164,9 @@
         <div class="import-breadcrumb">
             <a href="{% url 'home' %}">Trang chủ</a>
             /
-            <a href="{% url 'data_import:dashboard' %}">Quản lý nhập dữ liệu</a>
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
             / Lịch sử nhập dữ liệu lớn
         </div>
 
@@ -84,39 +177,94 @@
         </p>
     </div>
 
+
     <section class="import-card">
 
         <div class="large-job-actions">
-            <a href="{% url 'data_import:dashboard' %}">
+            <a
+                class="large-job-button secondary"
+                href="{% url 'data_import:dashboard' %}"
+            >
                 ← Quay lại trang nhập dữ liệu
             </a>
         </div>
 
+
+        <!-- Tìm kiếm và lọc -->
+        <form method="get" class="large-job-toolbar">
+
+            <input
+                type="text"
+                name="q"
+                value="{{ keyword }}"
+                placeholder="Tìm theo tên lần nhập..."
+            >
+
+            <select name="status">
+                <option value="">Tất cả trạng thái</option>
+
+                {% for value, label in status_choices %}
+                <option
+                    value="{{ value }}"
+                    {% if selected_status == value %}selected{% endif %}
+                >
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="large-job-button">
+                Tìm kiếm
+            </button>
+
+            <a
+                href="{% url 'data_import:large_import_jobs' %}"
+                class="large-job-button secondary"
+            >
+                Xóa bộ lọc
+            </a>
+
+        </form>
+
+
+        <p class="large-job-result-count">
+            Tổng cộng {{ page_obj.paginator.count }} lần nhập dữ liệu.
+        </p>
+
+
+        <!-- Bảng lịch sử -->
         <div class="large-job-table-wrapper">
+
             <table class="large-job-table">
+
                 <thead>
                     <tr>
                         <th>Mã lần nhập</th>
                         <th>Tên lần nhập</th>
                         <th>Người tạo</th>
+                        <th>Số file</th>
                         <th>Tổng số dòng</th>
                         <th>Đã xử lý</th>
                         <th>Thành công</th>
                         <th>Lỗi</th>
                         <th>Trạng thái</th>
                         <th>Ngày tạo</th>
-                        <th>Chi tiết</th>
+                        <th>Thao tác</th>
                     </tr>
                 </thead>
 
                 <tbody>
+
                     {% for job in jobs %}
                     <tr>
+
                         <td>#{{ job.pk }}</td>
 
                         <td>{{ job.name }}</td>
 
                         <td>{{ job.created_by }}</td>
+
+                        <td>{{ job.file_count|default:0 }}</td>
 
                         <td>{{ job.total_rows|default:0 }}</td>
 
@@ -132,27 +280,78 @@
                             </span>
                         </td>
 
-                        <td>{{ job.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {{ job.created_at|date:"d/m/Y H:i" }}
+                        </td>
 
                         <td>
-                            <a href="{% url 'data_import:large_import_job_detail' job.pk %}">
-                                Xem
+                            <a
+                                href="{% url 'data_import:large_import_job_detail' job.pk %}"
+                            >
+                                Chi tiết
                             </a>
+
+                            {% if job.status == 'COMPLETED' or job.status == 'FAILED' %}
+                            <span> | </span>
+
+                            <a
+                                href="{% url 'data_import:large_import_job_report' job.pk %}"
+                            >
+                                Báo cáo
+                            </a>
+                            {% endif %}
                         </td>
+
                     </tr>
 
                     {% empty %}
                     <tr>
-                        <td colspan="10">
+                        <td colspan="11">
                             <div class="large-job-empty">
-                                Chưa có lần nhập dữ liệu lớn nào.
+                                Không tìm thấy lần nhập dữ liệu nào.
                             </div>
                         </td>
                     </tr>
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
+
+
+        <!-- Phân trang -->
+        {% if page_obj.has_other_pages %}
+        <div class="large-job-pagination">
+
+            {% if page_obj.has_previous %}
+            <a href="?page=1&q={{ keyword|urlencode }}&status={{ selected_status|urlencode }}">
+                Đầu
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}&q={{ keyword|urlencode }}&status={{ selected_status|urlencode }}">
+                Trước
+            </a>
+            {% endif %}
+
+            <span>
+                Trang {{ page_obj.number }}
+                / {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&q={{ keyword|urlencode }}&status={{ selected_status|urlencode }}">
+                Tiếp
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&q={{ keyword|urlencode }}&status={{ selected_status|urlencode }}">
+                Cuối
+            </a>
+            {% endif %}
+
+        </div>
+        {% endif %}
 
     </section>
 

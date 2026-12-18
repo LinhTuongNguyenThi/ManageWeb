@@ -32,6 +32,7 @@
 .job-detail-item strong {
     font-size: 20px;
     color: #333;
+    overflow-wrap: anywhere;
 }
 
 .job-file-table {
@@ -50,6 +51,7 @@
 
 .job-file-table th {
     background: #fff5ed;
+    white-space: nowrap;
 }
 
 .job-file-table-wrapper {
@@ -64,23 +66,66 @@
     font-weight: 600;
 }
 
-.job-batch-link {
-    display: inline-block;
-    padding: 7px 13px;
-    background: #fff3e9;
-    color: #f26b21;
-    border: 1px solid #ffd5b8;
-    border-radius: 5px;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    transition: 0.2s;
+.job-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
 }
 
-.job-batch-link:hover {
+.job-action-button {
+    display: inline-block;
+    padding: 10px 17px;
+    border: 0;
+    border-radius: 6px;
     background: #f26b21;
     color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.job-action-button:hover {
+    background: #dc5b16;
+    color: #fff;
+}
+
+.job-action-button.secondary {
+    background: #555;
+}
+
+.job-action-button.secondary:hover {
+    background: #333;
+}
+
+.job-link {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.job-link:hover {
+    text-decoration: underline;
+}
+
+.job-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #f3f3f3;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.job-note {
+    margin-top: 22px;
+    padding: 15px;
+    border-radius: 7px;
+    background: #fff5ed;
+    color: #66452f;
+    line-height: 1.6;
 }
 
 @media (max-width: 768px) {
@@ -101,9 +146,7 @@
 {% block content %}
 <div class="import-page">
 
-    <!-- Tiêu đề -->
     <div class="import-heading">
-
         <div class="import-breadcrumb">
             <a href="{% url 'home' %}">Trang chủ</a>
             /
@@ -117,21 +160,59 @@
             / Chi tiết
         </div>
 
-        <h1>Chi tiết lần nhập #{{ job.pk }}</h1>
-        <p>{{ job.name }}</p>
+        <h1>
+            {% if is_report %}
+                Báo cáo lần nhập #{{ job.pk }}
+            {% else %}
+                Chi tiết lần nhập #{{ job.pk }}
+            {% endif %}
+        </h1>
 
+        <p>{{ job.name }}</p>
     </div>
 
 
     <section class="import-card">
 
-        <!-- Nút quay lại -->
         <a
             class="job-back-link"
             href="{% url 'data_import:large_import_jobs' %}"
         >
             ← Quay lại danh sách
         </a>
+
+
+        <!-- Thao tác xử lý -->
+        {% if not is_report %}
+        <div class="job-actions">
+
+            {% if job.status == 'PENDING' or job.status == 'PAUSED' %}
+            <form
+                method="post"
+                action="{% url 'data_import:prepare_large_import_job' job.pk %}"
+            >
+                {% csrf_token %}
+                <button class="job-action-button" type="submit">
+                    Kiểm tra và lập kế hoạch nhập
+                </button>
+            </form>
+            {% endif %}
+
+            {% if job.status == 'READY' %}
+            <form
+                method="post"
+                action="{% url 'data_import:run_large_import_job' job.pk %}"
+                onsubmit="return confirm('Bạn có chắc chắn muốn bắt đầu nhập dữ liệu vào hệ thống?');"
+            >
+                {% csrf_token %}
+                <button class="job-action-button" type="submit">
+                    Bắt đầu nhập dữ liệu
+                </button>
+            </form>
+            {% endif %}
+
+        </div>
+        {% endif %}
 
 
         <!-- Thông tin xử lý -->
@@ -167,7 +248,7 @@
         </div>
 
 
-        <!-- Thông tin người tạo -->
+        <!-- Người tạo và thời gian -->
         <p>
             <strong>Người tạo:</strong>
             {{ job.created_by }}
@@ -200,7 +281,6 @@
         <h2>Danh sách file</h2>
 
         <div class="job-file-table-wrapper">
-
             <table class="job-file-table">
 
                 <thead>
@@ -216,38 +296,37 @@
                 </thead>
 
                 <tbody>
-
                     {% for file in files %}
-
                     <tr>
-                        <td>
-                            {{ file.original_name }}
-                        </td>
+                        <td>{{ file.original_name }}</td>
+
+                        <td>{{ file.get_file_format_display }}</td>
+
+                        <td>{{ file.file_size|filesizeformat }}</td>
+
+                        <td>{{ file.total_rows|default:0 }}</td>
+
+                        <td>{{ file.processed_rows|default:0 }}</td>
 
                         <td>
-                            {{ file.get_file_format_display }}
-                        </td>
-
-                        <td>
-                            {{ file.file_size|filesizeformat }}
-                        </td>
-
-                        <td>
-                            {{ file.total_rows|default:0 }}
-                        </td>
-
-                        <td>
-                            {{ file.processed_rows|default:0 }}
-                        </td>
-
-                        <td>
-                            {{ file.get_status_display }}
+                            <span class="job-status">
+                                {{ file.get_status_display }}
+                            </span>
                         </td>
 
                         <td>
                             <a
-                                class="job-batch-link"
-                                href="{% url 'data_import:large_import_batches' file.id %}"
+                                class="job-link"
+                                href="{% url 'data_import:large_import_file_detail' file.pk %}"
+                            >
+                                Chi tiết file
+                            </a>
+
+                            <span> | </span>
+
+                            <a
+                                class="job-link"
+                                href="{% url 'data_import:large_import_batches' file.pk %}"
                             >
                                 Xem batch
                             </a>
@@ -255,42 +334,50 @@
                     </tr>
 
                     {% empty %}
-
                     <tr>
                         <td colspan="7">
                             Chưa có file trong lần nhập này.
                         </td>
                     </tr>
-
                     {% endfor %}
-
                 </tbody>
 
             </table>
-
         </div>
 
 
-        <!-- Ghi chú -->
-        <div class="import-note" style="margin-top: 24px;">
+        <!-- Ghi chú trạng thái -->
+        <div class="job-note">
+            <strong>Thông tin:</strong>
 
-            <span>ⓘ</span>
+            {% if job.status == 'PENDING' %}
+                Các file đã được tiếp nhận. Hãy kiểm tra và lập kế hoạch
+                trước khi bắt đầu nhập dữ liệu.
 
-            <div>
-                <strong>Thông tin</strong>
+            {% elif job.status == 'READY' %}
+                Dữ liệu đã được kiểm tra và lập kế hoạch batch.
+                Bạn có thể bắt đầu quá trình nhập.
 
-                <p>
-                    Trang này dùng để theo dõi các file đã tiếp nhận
-                    và số liệu xử lý của từng file.
+            {% elif job.status == 'RUNNING' %}
+                Hệ thống đang xử lý dữ liệu. Hãy theo dõi số dòng
+                đã xử lý và trạng thái từng file.
 
-                    Chức năng kiểm tra dữ liệu và ghi dữ liệu vào
-                    PostgreSQL sẽ được kết nối trong các bước tiếp theo.
-                </p>
-            </div>
+            {% elif job.status == 'COMPLETED' %}
+                Quá trình nhập dữ liệu đã hoàn thành.
+                Hãy kiểm tra số dòng thành công và số dòng lỗi.
 
+            {% elif job.status == 'FAILED' %}
+                Quá trình nhập dữ liệu gặp lỗi.
+                Hãy kiểm tra chi tiết các batch và danh sách lỗi.
+
+            {% elif job.status == 'CANCELLED' %}
+                Lần nhập dữ liệu này đã bị hủy.
+
+            {% else %}
+                Trạng thái hiện tại: {{ job.get_status_display }}.
+            {% endif %}
         </div>
 
     </section>
-
 </div>
 {% endblock %}

@@ -1,183 +1,11 @@
+
 {% extends 'base.html' %}
 {% load static %}
 
 {% block title %}Lỗi batch - VetClinic{% endblock %}
 
-{% block content %}
-<div class="large-import-page">
-
-    <div class="large-import-breadcrumb">
-        <a href="{% url 'data_import:large_import_jobs' %}">
-            Lịch sử nhập dữ liệu
-        </a>
-        <span>/</span>
-        <a href="{% url 'data_import:large_import_job_detail' batch.import_file.job_id %}">
-            Chi tiết lần nhập
-        </a>
-        <span>/</span>
-        <a href="{% url 'data_import:large_import_batches' batch.import_file_id %}">
-            Danh sách batch
-        </a>
-        <span>/</span>
-        <strong>Lỗi batch</strong>
-    </div>
-
-    <div class="large-import-header">
-        <div>
-            <h1>Lỗi dữ liệu của batch #{{ batch.batch_number }}</h1>
-            <p>
-                Chi tiết các dòng dữ liệu không vượt qua bước kiểm tra.
-            </p>
-        </div>
-    </div>
-
-    <div class="large-import-info-grid">
-
-        <div class="large-import-info-card">
-            <span>File</span>
-            <strong>{{ batch.import_file.original_name }}</strong>
-        </div>
-
-        <div class="large-import-info-card">
-            <span>Sheet</span>
-            <strong>
-                {{ batch.sheet_name|default:"CSV" }}
-            </strong>
-        </div>
-
-        <div class="large-import-info-card">
-            <span>Khoảng dòng</span>
-            <strong>
-                {{ batch.start_row }} - {{ batch.end_row }}
-            </strong>
-        </div>
-
-        <div class="large-import-info-card">
-            <span>Tổng số dòng</span>
-            <strong>{{ batch.total_rows|default:0 }}</strong>
-        </div>
-
-        <div class="large-import-info-card">
-            <span>Số dòng lỗi</span>
-            <strong class="error-number">
-                {{ batch.error_rows|default:0 }}
-            </strong>
-        </div>
-
-    </div>
-
-    <div class="large-import-section">
-
-        <div class="large-import-section-header">
-            <div>
-                <h2>Danh sách lỗi</h2>
-                <p>
-                    Hiển thị tối đa 50 lỗi trên mỗi trang.
-                </p>
-            </div>
-
-            <a
-                href="{% url 'data_import:large_import_batches' batch.import_file_id %}"
-                class="large-import-back-button"
-            >
-                Quay lại danh sách batch
-            </a>
-        </div>
-
-        {% if page_obj.object_list %}
-
-            <div class="large-import-table-wrapper">
-                <table class="large-import-table">
-                    <thead>
-                        <tr>
-                            <th>STT</th>
-                            <th>Dòng trong file</th>
-                            <th>Cột</th>
-                            <th>Mã lỗi</th>
-                            <th>Nội dung lỗi</th>
-                            <th>Dữ liệu gốc</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {% for error in page_obj %}
-                        <tr>
-                            <td>
-                                {{ forloop.counter0|add:page_obj.start_index }}
-                            </td>
-
-                            <td>
-                                <strong>{{ error.row_number }}</strong>
-                            </td>
-
-                            <td>
-                                {{ error.column_name|default:"-" }}
-                            </td>
-
-                            <td>
-                                <span class="large-import-error-code">
-                                    {{ error.error_code|default:"UNKNOWN" }}
-                                </span>
-                            </td>
-
-                            <td class="large-import-error-message">
-                                {{ error.error_message }}
-                            </td>
-
-                            <td>
-                                <details class="large-import-raw-data">
-                                    <summary>Xem dữ liệu</summary>
-                                    <pre>{{ error.raw_data }}</pre>
-                                </details>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            {% if page_obj.has_other_pages %}
-            <div class="large-import-pagination">
-
-                {% if page_obj.has_previous %}
-                    <a href="?page=1">Đầu</a>
-                    <a href="?page={{ page_obj.previous_page_number }}">
-                        Trước
-                    </a>
-                {% endif %}
-
-                <span>
-                    Trang {{ page_obj.number }}
-                    / {{ page_obj.paginator.num_pages }}
-                </span>
-
-                {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}">
-                        Tiếp
-                    </a>
-                    <a href="?page={{ page_obj.paginator.num_pages }}">
-                        Cuối
-                    </a>
-                {% endif %}
-
-            </div>
-            {% endif %}
-
-        {% else %}
-
-            <div class="large-import-empty">
-                <div class="large-import-empty-icon">✓</div>
-                <h3>Chưa có lỗi dữ liệu</h3>
-                <p>
-                    Batch này hiện chưa ghi nhận lỗi nào.
-                </p>
-            </div>
-
-        {% endif %}
-
-    </div>
-
-</div>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
 
 <style>
 .large-import-page {
@@ -198,8 +26,12 @@
 }
 
 .large-import-breadcrumb a {
-    color: #f28c28;
+    color: #f26b21;
     text-decoration: none;
+}
+
+.large-import-breadcrumb a:hover {
+    text-decoration: underline;
 }
 
 .large-import-header {
@@ -275,7 +107,7 @@
 .large-import-pagination a {
     display: inline-block;
     padding: 9px 13px;
-    border: 1px solid #f28c28;
+    border: 1px solid #f26b21;
     border-radius: 6px;
     color: #e87917;
     text-decoration: none;
@@ -293,6 +125,7 @@
 
 .large-import-table {
     width: 100%;
+    min-width: 950px;
     border-collapse: collapse;
     font-size: 13px;
 }
@@ -311,6 +144,10 @@
     white-space: nowrap;
 }
 
+.large-import-table tbody tr:hover {
+    background: #fffaf6;
+}
+
 .large-import-error-code {
     display: inline-block;
     padding: 4px 7px;
@@ -318,6 +155,7 @@
     background: #fff0ef;
     color: #c0392b;
     font-size: 12px;
+    white-space: nowrap;
 }
 
 .large-import-error-message {
@@ -330,6 +168,7 @@
     color: #e87917;
     cursor: pointer;
     white-space: nowrap;
+    font-weight: 600;
 }
 
 .large-import-raw-data pre {
@@ -392,4 +231,217 @@
     }
 }
 </style>
+{% endblock %}
+
+
+{% block content %}
+<div class="large-import-page">
+
+    <div class="large-import-breadcrumb">
+        <a href="{% url 'data_import:large_import_jobs' %}">
+            Lịch sử nhập dữ liệu
+        </a>
+
+        <span>/</span>
+
+        <a href="{% url 'data_import:large_import_job_detail' batch.import_file.job_id %}">
+            Chi tiết lần nhập
+        </a>
+
+        <span>/</span>
+
+        <a href="{% url 'data_import:large_import_batches' batch.import_file_id %}">
+            Danh sách batch
+        </a>
+
+        <span>/</span>
+
+        <strong>Lỗi batch</strong>
+    </div>
+
+
+    <div class="large-import-header">
+        <h1>Lỗi dữ liệu của batch #{{ batch.batch_number }}</h1>
+
+        <p>
+            Chi tiết các dòng dữ liệu không vượt qua bước kiểm tra.
+        </p>
+    </div>
+
+
+    <!-- Thông tin batch -->
+    <div class="large-import-info-grid">
+
+        <div class="large-import-info-card">
+            <span>File</span>
+            <strong>{{ batch.import_file.original_name }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Sheet</span>
+            <strong>{{ batch.sheet_name|default:"CSV" }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Khoảng dòng</span>
+            <strong>{{ batch.start_row }} - {{ batch.end_row }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Tổng số dòng</span>
+            <strong>{{ batch.total_rows|default:0 }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Số dòng thành công</span>
+            <strong>{{ batch.success_rows|default:0 }}</strong>
+        </div>
+
+        <div class="large-import-info-card">
+            <span>Số dòng lỗi</span>
+            <strong class="error-number">
+                {{ batch.error_rows|default:0 }}
+            </strong>
+        </div>
+
+    </div>
+
+
+    <!-- Danh sách lỗi -->
+    <div class="large-import-section">
+
+        <div class="large-import-section-header">
+
+            <div>
+                <h2>Danh sách lỗi</h2>
+
+                <p>
+                    Tổng số lỗi: <strong>{{ page_obj.paginator.count }}</strong>.
+                    Hiển thị tối đa 50 lỗi trên mỗi trang.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'data_import:large_import_batches' batch.import_file_id %}"
+                class="large-import-back-button"
+            >
+                ← Quay lại danh sách batch
+            </a>
+
+        </div>
+
+
+        {% if page_obj.object_list %}
+
+            <div class="large-import-table-wrapper">
+
+                <table class="large-import-table">
+
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Dòng trong file</th>
+                            <th>Cột</th>
+                            <th>Mã lỗi</th>
+                            <th>Nội dung lỗi</th>
+                            <th>Dữ liệu gốc</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for error in page_obj %}
+                        <tr>
+
+                            <td>
+                                {{ forloop.counter0|add:page_obj.start_index }}
+                            </td>
+
+                            <td>
+                                <strong>{{ error.row_number }}</strong>
+                            </td>
+
+                            <td>
+                                {{ error.column_name|default:"-" }}
+                            </td>
+
+                            <td>
+                                <span class="large-import-error-code">
+                                    {{ error.error_code|default:"UNKNOWN" }}
+                                </span>
+                            </td>
+
+                            <td class="large-import-error-message">
+                                {{ error.error_message }}
+                            </td>
+
+                            <td>
+                                <details class="large-import-raw-data">
+
+                                    <summary>Xem dữ liệu gốc</summary>
+
+                                    <pre>{{ error.raw_data|pprint }}</pre>
+
+                                </details>
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Phân trang -->
+            {% if page_obj.has_other_pages %}
+            <div class="large-import-pagination">
+
+                {% if page_obj.has_previous %}
+                    <a href="?page=1">Đầu</a>
+
+                    <a href="?page={{ page_obj.previous_page_number }}">
+                        Trước
+                    </a>
+                {% endif %}
+
+                <span>
+                    Trang {{ page_obj.number }}
+                    / {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">
+                        Tiếp
+                    </a>
+
+                    <a href="?page={{ page_obj.paginator.num_pages }}">
+                        Cuối
+                    </a>
+                {% endif %}
+
+            </div>
+            {% endif %}
+
+        {% else %}
+
+            <div class="large-import-empty">
+
+                <div class="large-import-empty-icon">✓</div>
+
+                <h3>Chưa có lỗi dữ liệu</h3>
+
+                <p>
+                    Batch này hiện chưa ghi nhận lỗi nào.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
 {% endblock %}

@@ -188,3 +188,37 @@ class OwnerDuplicateImportTests(TestCase):
             ).count(),
             2,
         )
+
+    def test_invalid_model_data_is_saved_as_error(self):
+        batch = self.create_batch(1)
+
+        result = check_owner_duplicates(
+            self.import_file,
+            batch,
+            iter([
+                {
+                    "_row_number": 2,
+                    "_sheet_name": "CHU_NUOI",
+                    "MaChuNuoiFile": "CN005",
+                    "Họ tên": "A" * 150,
+                    "Địa chỉ": "Hà Nội",
+                }
+            ]),
+        )
+
+        errors = list(
+            ImportRowError.objects.filter(
+                batch=batch
+            ).values_list(
+                "column_name",
+                "error_code",
+            )
+        )
+
+        self.assertEqual(result["processed_rows"], 1)
+        self.assertEqual(len(errors), 2)
+
+        error_codes = {item[1] for item in errors}
+
+        self.assertIn("REQUIRED_FIELD_MISSING", error_codes)
+        self.assertIn("max_length", error_codes)

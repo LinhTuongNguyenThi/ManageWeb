@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chi tiết file nhập - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
+<style>
+.file-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.file-detail-item {
+    padding: 17px;
+    border: 1px solid #eee;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.file-detail-item span {
+    display: block;
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.file-detail-item strong {
+    color: #333;
+    font-size: 21px;
+    overflow-wrap: anywhere;
+}
+
+.file-info {
+    line-height: 1.9;
+    margin: 18px 0;
+}
+
+.file-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.file-button {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 6px;
+    background: #f26b21;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.file-button:hover {
+    background: #dc5b16;
+    color: white;
+}
+
+.file-button.secondary {
+    background: #555;
+}
+
+.file-button.secondary:hover {
+    background: #333;
+}
+
+.file-table-wrapper {
+    overflow-x: auto;
+}
+
+.file-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.file-table th,
+.file-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 13px;
+}
+
+.file-table th {
+    background: #fff5ed;
+    white-space: nowrap;
+}
+
+.file-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #f3f3f3;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.file-link {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.file-link:hover {
+    text-decoration: underline;
+}
+
+.file-section {
+    margin-top: 28px;
+}
+
+.file-section h2 {
+    margin-bottom: 12px;
+}
+
+.file-empty {
+    padding: 22px;
+    color: #777;
+    text-align: center;
+}
+
+.file-note {
+    margin-top: 22px;
+    padding: 15px;
+    border-radius: 7px;
+    background: #fff5ed;
+    color: #66452f;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+    .file-table th,
+    .file-table td {
+        padding: 9px;
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="import-page">
+
+    <div class="import-heading">
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_jobs' %}">
+                Lịch sử nhập dữ liệu lớn
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_job_detail' import_file.job_id %}">
+                Đợt nhập #{{ import_file.job_id }}
+            </a>
+            / Chi tiết file
+        </div>
+
+        <h1>Chi tiết file nhập</h1>
+        <p>{{ import_file.original_name }}</p>
+    </div>
+
+
+    <section class="import-card">
+
+        <div class="file-actions">
+            <a
+                class="file-button secondary"
+                href="{% url 'data_import:large_import_job_detail' import_file.job_id %}"
+            >
+                ← Quay lại đợt nhập
+            </a>
+
+            <a
+                class="file-button"
+                href="{% url 'data_import:download_large_import_file' import_file.pk %}"
+            >
+                Tải file gốc
+            </a>
+        </div>
+
+
+        <h2>Thông tin file</h2>
+
+        <div class="file-detail-grid">
+
+            <div class="file-detail-item">
+                <span>Định dạng</span>
+                <strong>{{ import_file.get_file_format_display }}</strong>
+            </div>
+
+            <div class="file-detail-item">
+                <span>Dung lượng</span>
+                <strong>{{ import_file.file_size|filesizeformat }}</strong>
+            </div>
+
+            <div class="file-detail-item">
+                <span>Tổng số dòng</span>
+                <strong>{{ import_file.total_rows|default:0 }}</strong>
+            </div>
+
+            <div class="file-detail-item">
+                <span>Đã xử lý</span>
+                <strong>{{ import_file.processed_rows|default:0 }}</strong>
+            </div>
+
+            <div class="file-detail-item">
+                <span>Số batch</span>
+                <strong>{{ batch_count }}</strong>
+            </div>
+
+            <div class="file-detail-item">
+                <span>Số lỗi</span>
+                <strong>{{ error_count }}</strong>
+            </div>
+
+        </div>
+
+
+        <div class="file-info">
+            <p>
+                <strong>Đợt nhập:</strong>
+                #{{ import_file.job_id }} - {{ import_file.job.name }}
+            </p>
+
+            <p>
+                <strong>Trạng thái:</strong>
+                <span class="file-status">
+                    {{ import_file.get_status_display }}
+                </span>
+            </p>
+
+            <p>
+                <strong>Tên file:</strong>
+                {{ import_file.original_name }}
+            </p>
+
+            <p>
+                <strong>SHA256:</strong>
+                <small>{{ import_file.sha256 }}</small>
+            </p>
+
+            <p>
+                <strong>Ngày tải lên:</strong>
+                {{ import_file.created_at|date:"d/m/Y H:i:s" }}
+            </p>
+        </div>
+
+
+        <hr>
+
+
+        <div class="file-section">
+            <h2>Quản lý dữ liệu liên quan</h2>
+
+            <div class="file-actions">
+
+                <a
+                    class="file-button"
+                    href="{% url 'data_import:large_import_batches' import_file.pk %}"
+                >
+                    Xem danh sách batch ({{ batch_count }})
+                </a>
+
+                <a
+                    class="file-button secondary"
+                    href="{% url 'data_import:large_import_references' import_file.pk %}"
+                >
+                    Mã tham chiếu ({{ reference_count }})
+                </a>
+
+                <a
+                    class="file-button secondary"
+                    href="{% url 'data_import:large_import_duplicates' import_file.pk %}"
+                >
+                    Kiểm tra dữ liệu trùng ({{ unique_value_count }})
+                </a>
+
+            </div>
+        </div>
+
+
+        <hr>
+
+
+        <div class="file-section">
+            <h2>Danh sách batch</h2>
+
+            <div class="file-table-wrapper">
+                <table class="file-table">
+                    <thead>
+                        <tr>
+                            <th>Sheet</th>
+                            <th>Batch</th>
+                            <th>Dòng bắt đầu</th>
+                            <th>Dòng kết thúc</th>
+                            <th>Tổng dòng</th>
+                            <th>Thành công</th>
+                            <th>Lỗi</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for batch in batches %}
+                        <tr>
+                            <td>{{ batch.sheet_name }}</td>
+                            <td>{{ batch.batch_number }}</td>
+                            <td>{{ batch.start_row }}</td>
+                            <td>{{ batch.end_row }}</td>
+                            <td>{{ batch.total_rows }}</td>
+                            <td>{{ batch.success_rows }}</td>
+                            <td>{{ batch.error_rows }}</td>
+
+                            <td>
+                                <span class="file-status">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if batch.error_rows > 0 %}
+                                <a
+                                    class="file-link"
+                                    href="{% url 'data_import:large_import_batch_errors' batch.pk %}"
+                                >
+                                    Xem lỗi
+                                </a>
+                                {% else %}
+                                <span>Không có lỗi</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="file-empty">
+                                Chưa có batch nào được lập cho file này.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+        <div class="file-note">
+            <strong>Lưu ý:</strong>
+
+            {% if import_file.status == 'UPLOADED' %}
+                File đã được tải lên nhưng chưa được kiểm tra và lập batch.
+
+            {% elif import_file.status == 'VALIDATING' %}
+                Hệ thống đang kiểm tra cấu trúc và dữ liệu trong file.
+
+            {% elif import_file.status == 'READY' %}
+                File đã sẵn sàng để nhập dữ liệu.
+
+            {% elif import_file.status == 'RUNNING' %}
+                File đang được xử lý. Bạn có thể xem tiến độ từng batch.
+
+            {% elif import_file.status == 'COMPLETED' %}
+                File đã được xử lý hoàn tất. Hãy kiểm tra số dòng thành công và lỗi.
+
+            {% elif import_file.status == 'FAILED' %}
+                File xử lý thất bại. Hãy kiểm tra danh sách batch và lỗi tương ứng.
+
+            {% else %}
+                Trạng thái file: {{ import_file.get_status_display }}.
+            {% endif %}
+        </div>
+
+    </section>
+</div>
+{% endblock %}

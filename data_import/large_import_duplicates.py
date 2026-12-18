@@ -1,20 +1,26 @@
+
 """
 Kiểm tra dữ liệu chủ nuôi bị trùng lặp.
 
 Phạm vi:
 - Trùng số điện thoại trong cùng file nhập.
 - Trùng email trong cùng file nhập.
-- Trùng giữa các batch khác nhau.
+- Trùng giữa các chunk và batch khác nhau.
 - Trùng với dữ liệu đã tồn tại trong PostgreSQL.
 
 Dữ liệu được xử lý theo từng chunk để hạn chế RAM.
+
+Lưu ý:
+- Mỗi ImportFile chỉ chạy một lượt kiểm tra trùng lặp.
+- Các batch phải được xử lý tuần tự.
+- Khi chạy lại từ đầu, cần xóa dữ liệu kiểm tra cũ.
 """
 
 from itertools import islice
 
 from django.db import transaction
-from django.db.models.functions import Lower
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from pets.models import ChuNuoi
 
@@ -27,6 +33,7 @@ from .large_import_model_validator import validate_import_row
 
 
 DEFAULT_DUPLICATE_CHUNK_SIZE = 1000
+DEFAULT_ERROR_BATCH_SIZE = 500
 
 
 def _normalize_value(field_name, value):
@@ -116,35 +123,42 @@ def _get_existing_owner_values(phone_values, email_values):
 
 
 def _save_duplicate_errors(import_batch, errors):
-    """Lưu lỗi theo từng nhóm."""
+    """Lưu lỗi theo từng nhóm nhỏ."""
 
     if not errors:
         return 0
 
-    objects = [
-        ImportRowError(
-            batch=import_batch,
-            row_number=item["row_number"],
-            column_name=item["column_name"],
-            error_code=item["error_code"],
-            error_message=item["error_message"],
-            raw_data=item["raw_data"],
+    saved_count = 0
+
+    for chunk in _chunks(errors, DEFAULT_ERROR_BATCH_SIZE):
+
+        objects = [
+            ImportRowError(
+                batch=import_batch,
+                row_number=item["row_number"],
+                column_name=item["column_name"],
+                error_code=item["error_code"],
+                error_message=item["error_message"],
+                raw_data=item["raw_data"],
+            )
+            for item in chunk
+        ]
+
+        ImportRowError.objects.bulk_create(
+            objects,
+            batch_size=DEFAULT_ERROR_BATCH_SIZE,
         )
-        for item in errors
-    ]
 
-    ImportRowError.objects.bulk_create(
-        objects,
-        batch_size=500,
-    )
+        saved_count += len(objects)
 
-    return len(objects)
+    return saved_count
 
 
 def _process_owner_chunk(import_file, import_batch, rows):
     """Xử lý một nhóm dòng chủ nuôi."""
 
     prepared_rows = []
+    errors = []
 
     phone_values = set()
     email_values = set()
@@ -154,9 +168,34 @@ def _process_owner_chunk(import_file, import_batch, rows):
 
         row_number = row.get("_row_number", 0)
 
-        result = validate_import_row(row, "chu_nuoi")
+        result = validate_import_row(
+            row,
+            "chu_nuoi",
+        )
 
         if not result["is_valid"]:
+
+            raw_data = _safe_raw_data(row)
+
+            for validation_error in result["errors"]:
+
+                errors.append({
+                    "row_number": row_number,
+                    "column_name": validation_error.get(
+                        "column_name",
+                        "",
+                    ),
+                    "error_code": validation_error.get(
+                        "error_code",
+                        "INVALID_VALUE",
+                    ),
+                    "error_message": validation_error.get(
+                        "error_message",
+                        "Dữ liệu không hợp lệ.",
+                    ),
+                    "raw_data": raw_data,
+                })
+
             continue
 
         data = result["data"]
@@ -184,13 +223,20 @@ def _process_owner_chunk(import_file, import_batch, rows):
             "raw_data": _safe_raw_data(row),
         })
 
+    # 2. Nếu không có dòng hợp lệ, vẫn phải lưu lỗi.
     if not prepared_rows:
+
+        saved_count = _save_duplicate_errors(
+            import_batch,
+            errors,
+        )
+
         return {
             "processed_rows": len(rows),
-            "duplicate_count": 0,
+            "duplicate_count": saved_count,
         }
 
-    # 2. Kiểm tra dữ liệu đã tồn tại trong PostgreSQL.
+    # 3. Kiểm tra dữ liệu đã tồn tại trong PostgreSQL.
     existing_phones, existing_emails = (
         _get_existing_owner_values(
             phone_values,
@@ -198,7 +244,7 @@ def _process_owner_chunk(import_file, import_batch, rows):
         )
     )
 
-    # 3. Đọc các khóa đã được lưu từ những batch trước.
+    # 4. Đọc các khóa đã được lưu từ những chunk/batch trước.
     existing_query = Q()
 
     if phone_values:
@@ -215,7 +261,8 @@ def _process_owner_chunk(import_file, import_batch, rows):
 
     existing_import_values = {}
 
-    if existing_query:
+    if phone_values or email_values:
+
         stored_values = ImportUniqueValue.objects.filter(
             import_file=import_file,
             entity="chu_nuoi",
@@ -233,10 +280,9 @@ def _process_owner_chunk(import_file, import_batch, rows):
             in stored_values
         }
 
-    # 4. So sánh và xác định dòng trùng.
+    # 5. So sánh và xác định dòng trùng.
     seen_current_chunk = {}
     new_records = []
-    errors = []
 
     for item in prepared_rows:
 
@@ -276,8 +322,9 @@ def _process_owner_chunk(import_file, import_batch, rows):
 
             key = (field_name, value)
 
-            # Đã xuất hiện ở batch trước.
+            # Đã xuất hiện ở chunk hoặc batch trước.
             if key in existing_import_values:
+
                 first_row = existing_import_values[key]
 
                 errors.append({
@@ -295,6 +342,7 @@ def _process_owner_chunk(import_file, import_batch, rows):
 
             # Đã xuất hiện trước đó trong chunk hiện tại.
             if key in seen_current_chunk:
+
                 first_row = seen_current_chunk[key]
 
                 errors.append({
@@ -323,8 +371,9 @@ def _process_owner_chunk(import_file, import_batch, rows):
                 )
             )
 
-            # Kiểm tra trùng với database.
+            # Kiểm tra trùng với PostgreSQL.
             if value in database_values:
+
                 errors.append({
                     "row_number": row_number,
                     "column_name": field_name,
@@ -335,15 +384,16 @@ def _process_owner_chunk(import_file, import_batch, rows):
                     "raw_data": raw_data,
                 })
 
-    # 5. Lưu khóa kiểm tra theo nhóm.
+    # 6. Lưu khóa kiểm tra theo nhóm.
     if new_records:
+
         ImportUniqueValue.objects.bulk_create(
             new_records,
             batch_size=500,
             ignore_conflicts=True,
         )
 
-    # 6. Lưu lỗi.
+    # 7. Lưu lỗi.
     saved_count = _save_duplicate_errors(
         import_batch,
         errors,
@@ -353,6 +403,7 @@ def _process_owner_chunk(import_file, import_batch, rows):
         "processed_rows": len(rows),
         "duplicate_count": saved_count,
     }
+
 
 def check_owner_duplicates(
     import_file,
@@ -377,7 +428,9 @@ def check_owner_duplicates(
     """
 
     if chunk_size <= 0:
-        raise ValueError("chunk_size phải lớn hơn 0.")
+        raise ValueError(
+            "chunk_size phải lớn hơn 0."
+        )
 
     total_rows = 0
     total_duplicates = 0

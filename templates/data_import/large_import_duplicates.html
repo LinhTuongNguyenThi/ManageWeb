@@ -1,0 +1,486 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kiểm tra dữ liệu trùng - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
+<style>
+.duplicate-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.duplicate-info-item {
+    padding: 16px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.duplicate-info-item span {
+    display: block;
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.duplicate-info-item strong {
+    color: #333;
+    font-size: 19px;
+    overflow-wrap: anywhere;
+}
+
+.duplicate-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin: 20px 0;
+}
+
+.duplicate-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.duplicate-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.duplicate-table th,
+.duplicate-table td {
+    padding: 13px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 13px;
+}
+
+.duplicate-table th {
+    background: #fff5ed;
+    white-space: nowrap;
+}
+
+.duplicate-table tbody tr:hover {
+    background: #fffaf6;
+}
+
+.duplicate-value {
+    color: #d95d19;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    max-width: 300px;
+}
+
+.duplicate-count {
+    display: inline-block;
+    min-width: 35px;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #fff0e5;
+    color: #d95d19;
+    font-weight: 700;
+    text-align: center;
+}
+
+.duplicate-link {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.duplicate-link:hover {
+    text-decoration: underline;
+}
+
+.duplicate-button {
+    display: inline-block;
+    padding: 9px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #f26b21;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.duplicate-button:hover {
+    background: #dc5b16;
+    color: white;
+}
+
+.duplicate-button.secondary {
+    background: #555;
+}
+
+.duplicate-button.secondary:hover {
+    background: #333;
+}
+
+.duplicate-empty {
+    padding: 30px !important;
+    text-align: center !important;
+    color: #888;
+}
+
+.duplicate-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 25px;
+}
+
+.duplicate-pagination a,
+.duplicate-pagination span {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid #eee;
+    border-radius: 5px;
+    color: #555;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.duplicate-pagination a:hover {
+    background: #fff5ed;
+    color: #f26b21;
+}
+
+.duplicate-pagination .current {
+    background: #f26b21;
+    border-color: #f26b21;
+    color: white;
+}
+
+.duplicate-detail {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.duplicate-detail-info {
+    margin: 12px 0;
+    padding: 13px;
+    border-radius: 7px;
+    background: #fff5ed;
+    line-height: 1.8;
+}
+
+.duplicate-note {
+    margin-top: 22px;
+    padding: 15px;
+    border-radius: 7px;
+    background: #fff5ed;
+    color: #66452f;
+    line-height: 1.6;
+}
+
+.duplicate-back {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.duplicate-back:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .duplicate-table th,
+    .duplicate-table td {
+        padding: 9px;
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="import-page">
+
+    <div class="import-heading">
+
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_jobs' %}">
+                Lịch sử nhập dữ liệu lớn
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_job_detail' import_file.job_id %}">
+                Đợt nhập #{{ import_file.job_id }}
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_file_detail' import_file.pk %}">
+                Chi tiết file
+            </a>
+            / Kiểm tra dữ liệu trùng
+        </div>
+
+        <h1>Kiểm tra dữ liệu trùng</h1>
+        <p>{{ import_file.original_name }}</p>
+
+    </div>
+
+
+    <section class="import-card">
+
+        <a
+            class="duplicate-back"
+            href="{% url 'data_import:large_import_file_detail' import_file.pk %}"
+        >
+            ← Quay lại chi tiết file
+        </a>
+
+
+        <div class="duplicate-info">
+
+            <div class="duplicate-info-item">
+                <span>Tên file</span>
+                <strong>{{ import_file.original_name }}</strong>
+            </div>
+
+            <div class="duplicate-info-item">
+                <span>Định dạng</span>
+                <strong>{{ import_file.get_file_format_display }}</strong>
+            </div>
+
+            <div class="duplicate-info-item">
+                <span>Trạng thái</span>
+                <strong>{{ import_file.get_status_display }}</strong>
+            </div>
+
+            <div class="duplicate-info-item">
+                <span>Số nhóm giá trị trùng</span>
+                <strong>{{ page_obj.paginator.count }}</strong>
+            </div>
+
+        </div>
+
+
+        <hr>
+
+
+        <h2>Danh sách giá trị trùng lặp</h2>
+
+        <p>
+            Những giá trị xuất hiện nhiều lần trong cùng một trường dữ liệu
+            được liệt kê tại đây để thuận tiện kiểm tra.
+        </p>
+
+
+        <div class="duplicate-table-wrapper">
+
+            <table class="duplicate-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Đối tượng dữ liệu</th>
+                        <th>Trường dữ liệu</th>
+                        <th>Giá trị trùng</th>
+                        <th>Số lần xuất hiện</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            {{ page_obj.start_index|add:forloop.counter0 }}
+                        </td>
+
+                        <td>
+                            {{ item.entity }}
+                        </td>
+
+                        <td>
+                            {{ item.field_name }}
+                        </td>
+
+                        <td>
+                            <span class="duplicate-value">
+                                {{ item.normalized_value }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="duplicate-count">
+                                {{ item.duplicate_count }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <a
+                                class="duplicate-link"
+                                href="?entity={{ item.entity|urlencode }}&field={{ item.field_name|urlencode }}&value={{ item.normalized_value|urlencode }}"
+                            >
+                                Xem các dòng
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="duplicate-empty">
+                            Không tìm thấy giá trị trùng lặp nào.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        {% if page_obj.has_other_pages %}
+
+        <div class="duplicate-pagination">
+
+            {% if page_obj.has_previous %}
+
+            <a href="?page=1">
+                Đầu
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}">
+                Trước
+            </a>
+
+            {% endif %}
+
+
+            <span class="current">
+                Trang {{ page_obj.number }}
+                /
+                {{ page_obj.paginator.num_pages }}
+            </span>
+
+
+            {% if page_obj.has_next %}
+
+            <a href="?page={{ page_obj.next_page_number }}">
+                Sau
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}">
+                Cuối
+            </a>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+
+        {% if selected_rows is not None %}
+
+        <div class="duplicate-detail">
+
+            <h2>Chi tiết các dòng chứa giá trị trùng</h2>
+
+            <div class="duplicate-detail-info">
+                <strong>Đối tượng:</strong> {{ selected_entity }}
+                <br>
+
+                <strong>Trường dữ liệu:</strong> {{ selected_field }}
+                <br>
+
+                <strong>Giá trị:</strong> {{ selected_value }}
+            </div>
+
+
+            <div class="duplicate-table-wrapper">
+
+                <table class="duplicate-table">
+
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Đối tượng</th>
+                            <th>Trường dữ liệu</th>
+                            <th>Giá trị chuẩn hóa</th>
+                            <th>Dòng nguồn</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for row in selected_rows %}
+
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+
+                            <td>{{ row.entity }}</td>
+
+                            <td>{{ row.field_name }}</td>
+
+                            <td>
+                                <span class="duplicate-value">
+                                    {{ row.normalized_value }}
+                                </span>
+                            </td>
+
+                            <td>{{ row.source_row_number }}</td>
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="5" class="duplicate-empty">
+                                Không tìm thấy dòng dữ liệu tương ứng.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+        <div class="duplicate-note">
+            <strong>Lưu ý:</strong>
+            Đây là công cụ hỗ trợ phát hiện các giá trị trùng trong
+            dữ liệu nguồn. Việc một giá trị xuất hiện nhiều lần không
+            nhất thiết có nghĩa là bản ghi bị trùng hoàn toàn.
+            Hãy kiểm tra dữ liệu trước khi quyết định xử lý.
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}

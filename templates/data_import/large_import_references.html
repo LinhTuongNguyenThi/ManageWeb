@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tra cứu mã tham chiếu - VetClinic{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
+<style>
+.reference-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.reference-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.reference-info-item {
+    padding: 15px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.reference-info-item span {
+    display: block;
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+.reference-info-item strong {
+    color: #333;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.reference-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin: 20px 0;
+    padding: 17px;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.reference-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 180px;
+}
+
+.reference-filter-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+}
+
+.reference-filter input,
+.reference-filter select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: white;
+    font-size: 14px;
+}
+
+.reference-button {
+    display: inline-block;
+    padding: 10px 17px;
+    border: none;
+    border-radius: 6px;
+    background: #f26b21;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.reference-button:hover {
+    background: #dc5b16;
+    color: white;
+}
+
+.reference-button.secondary {
+    background: #555;
+}
+
+.reference-button.secondary:hover {
+    background: #333;
+}
+
+.reference-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.reference-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.reference-table th,
+.reference-table td {
+    padding: 13px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 13px;
+}
+
+.reference-table th {
+    background: #fff5ed;
+    color: #444;
+    white-space: nowrap;
+}
+
+.reference-table tbody tr:hover {
+    background: #fffaf6;
+}
+
+.reference-code {
+    color: #d95d19;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.reference-id {
+    font-family: monospace;
+    color: #444;
+}
+
+.reference-empty {
+    padding: 30px !important;
+    text-align: center !important;
+    color: #888;
+}
+
+.reference-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 25px;
+}
+
+.reference-pagination a,
+.reference-pagination span {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid #eee;
+    border-radius: 5px;
+    color: #555;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.reference-pagination a:hover {
+    background: #fff5ed;
+    color: #f26b21;
+}
+
+.reference-pagination .current {
+    background: #f26b21;
+    border-color: #f26b21;
+    color: white;
+}
+
+.reference-note {
+    margin-top: 22px;
+    padding: 15px;
+    border-radius: 7px;
+    background: #fff5ed;
+    color: #66452f;
+    line-height: 1.6;
+}
+
+.reference-back {
+    color: #f26b21;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.reference-back:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .reference-table th,
+    .reference-table td {
+        padding: 9px;
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="import-page">
+
+    <div class="import-heading">
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_jobs' %}">
+                Lịch sử nhập dữ liệu lớn
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_job_detail' import_file.job_id %}">
+                Đợt nhập #{{ import_file.job_id }}
+            </a>
+            /
+            <a href="{% url 'data_import:large_import_file_detail' import_file.pk %}">
+                Chi tiết file
+            </a>
+            / Mã tham chiếu
+        </div>
+
+        <h1>Tra cứu mã tham chiếu</h1>
+        <p>{{ import_file.original_name }}</p>
+    </div>
+
+
+    <section class="import-card">
+
+        <div class="reference-header">
+            <a
+                class="reference-back"
+                href="{% url 'data_import:large_import_file_detail' import_file.pk %}"
+            >
+                ← Quay lại chi tiết file
+            </a>
+        </div>
+
+
+        <div class="reference-info">
+
+            <div class="reference-info-item">
+                <span>Tên file</span>
+                <strong>{{ import_file.original_name }}</strong>
+            </div>
+
+            <div class="reference-info-item">
+                <span>Định dạng</span>
+                <strong>{{ import_file.get_file_format_display }}</strong>
+            </div>
+
+            <div class="reference-info-item">
+                <span>Trạng thái</span>
+                <strong>{{ import_file.get_status_display }}</strong>
+            </div>
+
+            <div class="reference-info-item">
+                <span>Tổng mã tham chiếu</span>
+                <strong>{{ page_obj.paginator.count }}</strong>
+            </div>
+
+        </div>
+
+
+        <hr>
+
+
+        <h2>Danh sách mã tham chiếu</h2>
+
+        <p>
+            Tra cứu các mã được sử dụng để liên kết dữ liệu giữa
+            những sheet trong file nhập.
+        </p>
+
+
+        <form method="get" class="reference-filter">
+
+            <div class="reference-filter-group">
+                <label for="sheet">Sheet dữ liệu</label>
+
+                <select name="sheet" id="sheet">
+                    <option value="">Tất cả sheet</option>
+
+                    {% for sheet in sheet_names %}
+                    <option
+                        value="{{ sheet }}"
+                        {% if selected_sheet == sheet %}selected{% endif %}
+                    >
+                        {{ sheet }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+
+            <div class="reference-filter-group">
+                <label for="q">Mã tham chiếu</label>
+
+                <input
+                    type="text"
+                    name="q"
+                    id="q"
+                    value="{{ keyword }}"
+                    placeholder="Nhập mã cần tìm..."
+                >
+            </div>
+
+
+            <button type="submit" class="reference-button">
+                Tìm kiếm
+            </button>
+
+            <a
+                href="{% url 'data_import:large_import_references' import_file.pk %}"
+                class="reference-button secondary"
+            >
+                Xóa bộ lọc
+            </a>
+
+        </form>
+
+
+        <div class="reference-table-wrapper">
+
+            <table class="reference-table">
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên sheet</th>
+                        <th>Mã tham chiếu</th>
+                        <th>Dòng nguồn</th>
+                        <th>ID bản ghi đích</th>
+                        <th>Thời gian tạo</th>
+                    </tr>
+                </thead>
+
+
+                <tbody>
+
+                    {% for reference in page_obj %}
+
+                    <tr>
+                        <td>
+                            {{ page_obj.start_index|add:forloop.counter0 }}
+                        </td>
+
+                        <td>
+                            {{ reference.sheet_name }}
+                        </td>
+
+                        <td>
+                            <span class="reference-code">
+                                {{ reference.external_key }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ reference.source_row_number }}
+                        </td>
+
+                        <td>
+                            <span class="reference-id">
+                                {{ reference.target_pk }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ reference.created_at|date:"d/m/Y H:i:s" }}
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="reference-empty">
+                            Không tìm thấy mã tham chiếu nào.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        {% if page_obj.has_other_pages %}
+        <div class="reference-pagination">
+
+            {% if page_obj.has_previous %}
+            <a href="?page=1&sheet={{ selected_sheet|urlencode }}&q={{ keyword|urlencode }}">
+                Đầu
+            </a>
+
+            <a href="?page={{ page_obj.previous_page_number }}&sheet={{ selected_sheet|urlencode }}&q={{ keyword|urlencode }}">
+                Trước
+            </a>
+            {% endif %}
+
+
+            <span class="current">
+                Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&sheet={{ selected_sheet|urlencode }}&q={{ keyword|urlencode }}">
+                Sau
+            </a>
+
+            <a href="?page={{ page_obj.paginator.num_pages }}&sheet={{ selected_sheet|urlencode }}&q={{ keyword|urlencode }}">
+                Cuối
+            </a>
+            {% endif %}
+
+        </div>
+        {% endif %}
+
+
+        <div class="reference-note">
+            <strong>Thông tin:</strong>
+            Mã tham chiếu được lưu trong quá trình nhập dữ liệu để
+            xác định mối liên hệ giữa bản ghi nguồn và bản ghi đích.
+            Nếu danh sách trống, hệ thống chưa ghi nhận mã tham chiếu
+            cho file này.
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}

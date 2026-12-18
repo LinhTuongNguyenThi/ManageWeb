@@ -1,3 +1,4 @@
+
 """
 Cấu hình ánh xạ dữ liệu nhập lớn cho VetClinic.
 
@@ -6,6 +7,7 @@ Nguyên tắc:
 - Không cho phép file nhập ghi đè khóa chính tự tăng.
 - Không cho phép file nhập tự thay đổi trạng thái lưu trữ.
 - Quan hệ giữa các bảng được xử lý thông qua mã tham chiếu trong file.
+- Phát hiện cột trùng và dữ liệu thiếu trước khi ghi database.
 """
 
 import re
@@ -23,11 +25,10 @@ def normalize_mapping_header(value):
     Chuẩn hóa tên cột để đối chiếu các cách viết khác nhau.
 
     Ví dụ:
-        Họ tên       -> HOTEN
-        HoTen        -> HOTEN
+        Họ tên        -> HOTEN
+        HoTen         -> HOTEN
         Số điện thoại -> SODIENTHOAI
     """
-
     if value is None:
         return ""
 
@@ -35,6 +36,7 @@ def normalize_mapping_header(value):
     text = text.replace("Đ", "D")
 
     text = unicodedata.normalize("NFD", text)
+
     text = "".join(
         char
         for char in text
@@ -214,17 +216,14 @@ IMPORT_SCHEMAS = {
 def build_column_alias_map(schema):
     """
     Tạo ánh xạ:
+
         Tên cột trong file -> tên trường Django model.
 
-    Cho phép nhiều alias của cùng một trường có tên
-    chuẩn hóa giống nhau.
     Không cho phép một alias thuộc hai trường khác nhau.
     """
-
     alias_map = {}
 
     for field_name, field_config in schema["fields"].items():
-
         aliases = list(field_config["aliases"])
         aliases.append(field_name)
 
@@ -236,9 +235,12 @@ def build_column_alias_map(schema):
 
             existing_field = alias_map.get(normalized)
 
-            if existing_field is not None and existing_field != field_name:
+            if (
+                existing_field is not None
+                and existing_field != field_name
+            ):
                 raise ValueError(
-                    f"Alias cột '{alias}' bị trùng giữa "
+                    f"Alias '{alias}' bị trùng giữa "
                     f"'{existing_field}' và '{field_name}'."
                 )
 
@@ -251,7 +253,6 @@ def build_relation_alias_map(schema):
     """
     Tạo ánh xạ tên cột tham chiếu.
     """
-
     relation_map = {}
 
     for relation_name, relation_config in schema.get(
@@ -259,8 +260,22 @@ def build_relation_alias_map(schema):
     ).items():
 
         column_name = relation_config["reference_column"]
-
         normalized = normalize_mapping_header(column_name)
+
+        if not normalized:
+            raise ValueError(
+                f"Tên cột tham chiếu không hợp lệ: {column_name}"
+            )
+
+        existing_relation = relation_map.get(normalized)
+
+        if (
+            existing_relation is not None
+            and existing_relation != relation_name
+        ):
+            raise ValueError(
+                f"Cột tham chiếu '{column_name}' bị trùng."
+            )
 
         relation_map[normalized] = relation_name
 
@@ -275,7 +290,6 @@ def get_import_schema(entity):
     """
     Lấy cấu hình theo tên thực thể.
     """
-
     schema = IMPORT_SCHEMAS.get(entity)
 
     if schema is None:
@@ -290,11 +304,9 @@ def get_schema_by_sheet(sheet_name):
     """
     Tìm cấu hình dựa trên tên sheet Excel.
     """
-
     normalized_sheet = normalize_mapping_header(sheet_name)
 
     for schema in IMPORT_SCHEMAS.values():
-
         for alias in schema["sheet_aliases"]:
 
             if normalize_mapping_header(alias) == normalized_sheet:
@@ -304,7 +316,73 @@ def get_schema_by_sheet(sheet_name):
 
 
 # ============================================================
-# 7. ÁNH XẠ MỘT DÒNG DỮ LIỆU
+# 7. KIỂM TRA CẤU HÌNH ÁNH XẠ
+# ============================================================
+
+def validate_schema_configuration(schema):
+    """
+    Kiểm tra tính hợp lệ của cấu hình schema.
+
+    Đảm bảo:
+    - Model được khai báo rõ ràng.
+    - Không ánh xạ vào trường được bảo vệ.
+    - Tên trường tồn tại trong model.
+    - Tên trường quan hệ tồn tại trong model.
+    - Các alias không bị xung đột.
+    """
+    model = schema.get("model")
+
+    if model is None:
+        raise ValueError(
+            f"Schema '{schema.get('entity')}' chưa khai báo model."
+        )
+
+    protected_fields = set(
+        schema.get("protected_fields", [])
+    )
+
+    for field_name in schema["fields"]:
+        if field_name in protected_fields:
+            raise ValueError(
+                f"Không được nhập trường được bảo vệ: {field_name}"
+            )
+
+        try:
+            model._meta.get_field(field_name)
+        except Exception as exc:
+            raise ValueError(
+                f"Trường '{field_name}' không tồn tại trong "
+                f"model '{model.__name__}'."
+            ) from exc
+
+    for relation_name, relation_config in schema.get(
+        "relations", {}
+    ).items():
+
+        model_field = relation_config["model_field"]
+
+        if model_field in protected_fields:
+            raise ValueError(
+                f"Quan hệ '{model_field}' nằm trong danh sách "
+                "trường được bảo vệ."
+            )
+
+        try:
+            model._meta.get_field(model_field)
+        except Exception as exc:
+            raise ValueError(
+                f"Quan hệ '{model_field}' không tồn tại trong "
+                f"model '{model.__name__}'."
+            ) from exc
+
+    build_column_alias_map(schema)
+    build_relation_alias_map(schema)
+
+    return True
+
+
+# ============================================================
+# 8. ÁNH XẠ MỘT DÒNG DỮ LIỆU
 # ============================================================
 
 def map_import_row(row, entity):
@@ -323,14 +401,17 @@ def map_import_row(row, entity):
             "errors": [...]
         }
     """
-
     schema = get_import_schema(entity)
+
+    validate_schema_configuration(schema)
 
     alias_map = build_column_alias_map(schema)
     relation_map = build_relation_alias_map(schema)
 
     normalized_row = {}
+    errors = []
 
+    # Chuẩn hóa các cột đầu vào.
     for original_name, value in row.items():
 
         if str(original_name).startswith("_"):
@@ -338,19 +419,45 @@ def map_import_row(row, entity):
 
         normalized = normalize_mapping_header(original_name)
 
-        if normalized:
-            normalized_row[normalized] = value
+        if not normalized:
+            continue
+
+        if normalized in normalized_row:
+            errors.append({
+                "column_name": str(original_name),
+                "error_code": "DUPLICATE_COLUMN",
+                "error_message": (
+                    f"Cột '{original_name}' bị trùng sau "
+                    "khi chuẩn hóa tên."
+                ),
+            })
+            continue
+
+        normalized_row[normalized] = value
 
     mapped_data = {}
     mapped_references = {}
-    errors = []
 
-    # Ánh xạ các trường thông thường.
+    # Ánh xạ trường thông thường.
+    mapped_fields = {}
+
     for normalized_name, value in normalized_row.items():
 
         field_name = alias_map.get(normalized_name)
 
         if field_name is not None:
+            if field_name in mapped_fields:
+                errors.append({
+                    "column_name": normalized_name,
+                    "error_code": "DUPLICATE_FIELD_MAPPING",
+                    "error_message": (
+                        f"Nhiều cột cùng ánh xạ đến trường "
+                        f"'{field_name}'."
+                    ),
+                })
+                continue
+
+            mapped_fields[field_name] = normalized_name
             mapped_data[field_name] = value
 
     # Ánh xạ các khóa tham chiếu.
@@ -391,13 +498,12 @@ def map_import_row(row, entity):
                 "column_name": relation_config["reference_column"],
                 "error_code": "REFERENCE_MISSING",
                 "error_message": (
-                    f"Thiếu mã tham chiếu cho {relation_name}"
+                    f"Thiếu mã tham chiếu cho {relation_name}."
                 ),
             })
 
-    # Mã định danh riêng trong file.
+    # Lấy mã định danh riêng trong file.
     external_key_column = schema.get("external_key_column")
-
     external_key = None
 
     if external_key_column:
@@ -408,10 +514,16 @@ def map_import_row(row, entity):
         external_key = normalized_row.get(normalized_key)
 
         if external_key is not None:
-            external_key = str(external_key).strip()
+            external_key = str(external_key).strip() or None
 
-        if external_key == "":
-            external_key = None
+        if external_key is None:
+            errors.append({
+                "column_name": external_key_column,
+                "error_code": "EXTERNAL_KEY_MISSING",
+                "error_message": (
+                    f"Thiếu mã tham chiếu: {external_key_column}."
+                ),
+            })
 
     return {
         "entity": entity,
@@ -423,26 +535,54 @@ def map_import_row(row, entity):
 
 
 # ============================================================
-# 8. KIỂM TRA HEADER CỦA FILE
+# 9. KIỂM TRA HEADER CỦA FILE
 # ============================================================
 
 def validate_import_headers(headers, entity):
     """
-    Kiểm tra các cột bắt buộc trước khi xử lý dữ liệu.
-    """
+    Kiểm tra cấu trúc header trước khi nhập dữ liệu.
 
+    Kiểm tra:
+    - Các trường bắt buộc.
+    - Các cột tham chiếu bắt buộc.
+    - Mã định danh riêng trong file.
+    - Cột bị trùng sau chuẩn hóa.
+    - Nhiều cột cùng ánh xạ đến một trường.
+    """
     schema = get_import_schema(entity)
+
+    validate_schema_configuration(schema)
 
     alias_map = build_column_alias_map(schema)
     relation_map = build_relation_alias_map(schema)
 
-    normalized_headers = {
-        normalize_mapping_header(header)
-        for header in headers
-    }
-
     errors = []
+    normalized_headers = []
+    seen_headers = set()
 
+    # Chuẩn hóa và kiểm tra cột trùng.
+    for header in headers:
+
+        normalized = normalize_mapping_header(header)
+
+        if not normalized:
+            errors.append(
+                f"Tên cột không hợp lệ: '{header}'."
+            )
+            continue
+
+        if normalized in seen_headers:
+            errors.append(
+                f"Cột '{header}' bị trùng sau khi chuẩn hóa."
+            )
+            continue
+
+        seen_headers.add(normalized)
+        normalized_headers.append(normalized)
+
+    normalized_header_set = set(normalized_headers)
+
+    # Kiểm tra các trường bắt buộc.
     for field_name, field_config in schema["fields"].items():
 
         if not field_config["required"]:
@@ -452,15 +592,17 @@ def validate_import_headers(headers, entity):
         aliases.append(field_name)
 
         found = any(
-            normalize_mapping_header(alias) in normalized_headers
+            normalize_mapping_header(alias)
+            in normalized_header_set
             for alias in aliases
         )
 
         if not found:
             errors.append(
-                f"Thiếu cột bắt buộc: {field_name}"
+                f"Thiếu cột bắt buộc: {field_name}."
             )
 
+    # Kiểm tra cột quan hệ.
     for relation_name, relation_config in schema.get(
         "relations", {}
     ).items():
@@ -472,24 +614,69 @@ def validate_import_headers(headers, entity):
 
         if normalize_mapping_header(
             reference_column
-        ) not in normalized_headers:
+        ) not in normalized_header_set:
 
             errors.append(
-                f"Thiếu cột tham chiếu: {reference_column}"
+                f"Thiếu cột tham chiếu: {reference_column}."
             )
 
+    # Kiểm tra mã định danh riêng.
     external_key_column = schema.get("external_key_column")
 
     if external_key_column:
         if normalize_mapping_header(
             external_key_column
-        ) not in normalized_headers:
+        ) not in normalized_header_set:
 
             errors.append(
-                f"Thiếu cột mã tham chiếu: {external_key_column}"
+                f"Thiếu cột mã tham chiếu: {external_key_column}."
+            )
+
+    # Kiểm tra nhiều cột cùng ánh xạ đến một trường.
+    mapped_fields = {}
+
+    for header in normalized_headers:
+
+        field_name = alias_map.get(header)
+
+        if field_name is not None:
+            if field_name in mapped_fields:
+                errors.append(
+                    f"Nhiều cột cùng ánh xạ đến trường "
+                    f"'{field_name}'."
+                )
+            else:
+                mapped_fields[field_name] = header
+
+    # Không cho phép một cột vừa là trường thông thường
+    # vừa là cột quan hệ.
+    for header in normalized_headers:
+
+        if (
+            header in alias_map
+            and header in relation_map
+        ):
+            errors.append(
+                f"Cột '{header}' vừa ánh xạ trường dữ liệu "
+                "vừa ánh xạ quan hệ."
             )
 
     return {
         "is_valid": not errors,
         "errors": errors,
     }
+
+
+# ============================================================
+# 10. KIỂM TRA TOÀN BỘ CẤU HÌNH IMPORT
+# ============================================================
+
+def validate_all_import_schemas():
+    """
+    Kiểm tra tất cả schema được phép nhập.
+    Dùng khi chạy kiểm tra hệ thống hoặc kiểm thử.
+    """
+    for schema in IMPORT_SCHEMAS.values():
+        validate_schema_configuration(schema)
+
+    return True

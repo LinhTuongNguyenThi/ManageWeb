@@ -4,35 +4,276 @@
 
 {% block title %}Quản lý batch - VetClinic{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/data_import.css' %}">
+
+<style>
+.batch-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 18px 0;
+}
+
+.batch-info-item {
+    padding: 14px;
+    background: #fff8f2;
+    border: 1px solid #ffe4d2;
+    border-radius: 8px;
+}
+
+.batch-info-item strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #777;
+    font-size: 13px;
+}
+
+.batch-info-item span {
+    font-weight: 600;
+    color: #333;
+    overflow-wrap: anywhere;
+}
+
+.batch-progress {
+    width: 100%;
+    height: 9px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 7px;
+}
+
+.batch-progress-bar {
+    height: 100%;
+    background: #ff6900;
+    border-radius: 10px;
+}
+
+.batch-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.batch-status.pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.batch-status.running {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.batch-status.completed {
+    background: #d1fae5;
+    color: #047857;
+}
+
+.batch-status.failed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.batch-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.batch-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.batch-table th,
+.batch-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 14px;
+}
+
+.batch-table th {
+    background: #fff5ed;
+    color: #444;
+    white-space: nowrap;
+}
+
+.batch-table tbody tr:hover {
+    background: #fffaf6;
+}
+
+.batch-table a {
+    color: #f26b21;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.batch-table a:hover {
+    text-decoration: underline;
+}
+
+.batch-action-link {
+    display: inline-block;
+    padding: 7px 12px;
+    background: #fff1e6;
+    color: #e65e00 !important;
+    border-radius: 5px;
+}
+
+.batch-back-link {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 10px 15px;
+    background: #ff6900;
+    color: white !important;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.batch-back-link:hover {
+    background: #e65e00;
+}
+
+.batch-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.batch-pagination a {
+    padding: 8px 13px;
+    border: 1px solid #ffd5b8;
+    border-radius: 5px;
+    color: #f26b21;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.batch-pagination span {
+    font-size: 13px;
+    color: #666;
+}
+
+.batch-empty {
+    padding: 30px;
+    text-align: center;
+    color: #777;
+}
+
+@media (max-width: 600px) {
+    .batch-info-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+
 {% block content %}
 <div class="import-page">
+
     <div class="import-heading">
+        <div class="import-breadcrumb">
+            <a href="{% url 'home' %}">Trang chủ</a>
+            /
+            <a href="{% url 'data_import:dashboard' %}">
+                Quản lý nhập dữ liệu
+            </a>
+            / Quản lý batch
+        </div>
+
         <h1>Quản lý batch dữ liệu</h1>
-        <p>Theo dõi tiến trình chia nhỏ dữ liệu của từng file.</p>
+
+        <p>
+            Theo dõi tiến trình chia nhỏ và xử lý dữ liệu của từng file.
+        </p>
     </div>
 
-    <div class="import-card">
+
+    <!-- Thông tin file -->
+    <section class="import-card">
+
         <h2>Thông tin file</h2>
 
-        <p><strong>Tên file:</strong> {{ import_file.original_name }}</p>
-        <p><strong>Định dạng:</strong> {{ import_file.file_format }}</p>
-        <p><strong>Tổng số dòng:</strong> {{ import_file.total_rows|default:0 }}</p>
-        <p><strong>Trạng thái:</strong> {{ import_file.get_status_display }}</p>
+        <div class="batch-info-grid">
 
-        <a href="{% url 'data_import:large_import_job_detail' import_file.job_id %}">
-            Quay lại công việc nhập dữ liệu
+            <div class="batch-info-item">
+                <strong>Tên file</strong>
+                <span>{{ import_file.original_name }}</span>
+            </div>
+
+            <div class="batch-info-item">
+                <strong>Định dạng</strong>
+                <span>{{ import_file.get_file_format_display }}</span>
+            </div>
+
+            <div class="batch-info-item">
+                <strong>Tổng số dòng</strong>
+                <span>{{ import_file.total_rows|default:0 }}</span>
+            </div>
+
+            <div class="batch-info-item">
+                <strong>Đã xử lý</strong>
+                <span>{{ import_file.processed_rows|default:0 }}</span>
+            </div>
+
+            <div class="batch-info-item">
+                <strong>Trạng thái</strong>
+                <span>{{ import_file.get_status_display }}</span>
+            </div>
+
+        </div>
+
+        <strong>Tiến độ xử lý</strong>
+
+        <div class="batch-progress">
+            <div
+                class="batch-progress-bar"
+                style="width: {% if import_file.total_rows %}{% widthratio import_file.processed_rows import_file.total_rows 100 %}{% else %}0{% endif %}%;"
+            ></div>
+        </div>
+
+        <p style="font-size: 13px; color: #777; margin-top: 6px;">
+            {{ import_file.processed_rows|default:0 }}
+            / {{ import_file.total_rows|default:0 }} dòng đã xử lý
+        </p>
+
+        <a
+            class="batch-back-link"
+            href="{% url 'data_import:large_import_job_detail' import_file.job_id %}"
+        >
+            ← Quay lại công việc nhập dữ liệu
         </a>
-    </div>
 
-    <div class="import-card">
+    </section>
+
+
+    <!-- Danh sách batch -->
+    <section class="import-card">
+
         <h2>Danh sách batch</h2>
 
         <p>
-            Tổng số batch: <strong>{{ page_obj.paginator.count }}</strong>
+            Tổng số batch:
+            <strong>{{ page_obj.paginator.count }}</strong>
         </p>
 
-        <div class="table-responsive">
-            <table>
+        <div class="batch-table-wrapper">
+
+            <table class="batch-table">
+
                 <thead>
                     <tr>
                         <th>Batch</th>
@@ -48,53 +289,123 @@
                 </thead>
 
                 <tbody>
+
                     {% for batch in page_obj %}
                     <tr>
-                        <td>{{ batch.batch_number }}</td>
-                        <td>{{ batch.sheet_name|default:"CSV" }}</td>
-                        <td>{{ batch.start_row }}</td>
-                        <td>{{ batch.end_row }}</td>
-                        <td>{{ batch.total_rows }}</td>
-                        <td>{{ batch.success_rows }}</td>
-                        <td>{{ batch.error_rows }}</td>
-                        <td>{{ batch.get_status_display }}</td>
+
                         <td>
-                            <a
-                                href="{% url 'data_import:large_import_batch_errors' batch.id %}"
-                                class="large-import-back-button"
-                            >
-                                Xem lỗi
-                            </a>
+                            <strong>#{{ batch.batch_number }}</strong>
                         </td>
+
+                        <td>{{ batch.sheet_name|default:"CSV" }}</td>
+
+                        <td>{{ batch.start_row }}</td>
+
+                        <td>{{ batch.end_row }}</td>
+
+                        <td>{{ batch.total_rows|default:0 }}</td>
+
+                        <td>
+                            <span style="color: #047857; font-weight: 600;">
+                                {{ batch.success_rows|default:0 }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span style="color: #dc2626; font-weight: 600;">
+                                {{ batch.error_rows|default:0 }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if batch.status == 'PENDING' %}
+                                <span class="batch-status pending">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            {% elif batch.status == 'RUNNING' %}
+                                <span class="batch-status running">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            {% elif batch.status == 'COMPLETED' %}
+                                <span class="batch-status completed">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            {% elif batch.status == 'FAILED' %}
+                                <span class="batch-status failed">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            {% else %}
+                                <span class="batch-status">
+                                    {{ batch.get_status_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if batch.error_rows > 0 %}
+                                <a
+                                    class="batch-action-link"
+                                    href="{% url 'data_import:large_import_batch_errors' batch.id %}"
+                                >
+                                    Xem lỗi
+                                </a>
+                            {% else %}
+                                <span style="color: #999; font-size: 13px;">
+                                    Không có lỗi
+                                </span>
+                            {% endif %}
+                        </td>
+
                     </tr>
+
                     {% empty %}
                     <tr>
-                        <td colspan="8">
-                            File này chưa có batch nào.
+                        <td colspan="9">
+                            <div class="batch-empty">
+                                File này chưa có batch nào.
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
 
+
+        <!-- Phân trang -->
         {% if page_obj.has_other_pages %}
-        <div class="pagination">
+        <div class="batch-pagination">
+
             {% if page_obj.has_previous %}
                 <a href="?page=1">Đầu</a>
-                <a href="?page={{ page_obj.previous_page_number }}">Trước</a>
+
+                <a href="?page={{ page_obj.previous_page_number }}">
+                    Trước
+                </a>
             {% endif %}
 
             <span>
-                Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                Trang {{ page_obj.number }}
+                / {{ page_obj.paginator.num_pages }}
             </span>
 
             {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}">Tiếp</a>
-                <a href="?page={{ page_obj.paginator.num_pages }}">Cuối</a>
+                <a href="?page={{ page_obj.next_page_number }}">
+                    Tiếp
+                </a>
+
+                <a href="?page={{ page_obj.paginator.num_pages }}">
+                    Cuối
+                </a>
             {% endif %}
+
         </div>
         {% endif %}
-    </div>
+
+    </section>
+
 </div>
 {% endblock %}

@@ -279,6 +279,14 @@ class ImportReference(models.Model):
         db_column="SourceRowNumber",
     )
 
+    target_pk = models.BigIntegerField(
+        null=True,
+        blank=True,
+        db_index=True,
+        db_column="TargetPK",
+        verbose_name="ID bản ghi đích",
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         db_column="CreatedAt",
